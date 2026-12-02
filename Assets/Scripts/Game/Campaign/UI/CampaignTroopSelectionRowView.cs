@@ -45,8 +45,7 @@ namespace Game.Campaign.UI
             ArmyComposition agg = unit.GetAggregateComposition();
             if (_nameText != null)
             {
-                _nameText.text = unit.Name;
-                // Re-run auto-size after text change / font scale from parent.
+                _nameText.text = FormatDisplayName(unit.Name);
                 _nameText.ForceMeshUpdate();
             }
 
@@ -66,26 +65,16 @@ namespace Game.Campaign.UI
             if (_toggle != null)
                 _toggle.SetIsOnWithoutNotify(selected);
         }
-
-        /// <summary>
-        /// Whole-row click toggles selection (checkbox is only 28px and easy to miss).
-        /// </summary>
         public void OnPointerClick(PointerEventData eventData)
         {
             if (_toggle == null || !_toggle.interactable)
                 return;
-
-            // Ignore if the click already landed on the toggle control itself.
             if (eventData.pointerPress != null &&
                 eventData.pointerPress.transform.IsChildOf(_toggle.transform))
                 return;
 
             _toggle.isOn = !_toggle.isOn;
         }
-
-        /// <summary>
-        /// Fit full name inside the row via TMP auto-size (shrink font, no ellipsis).
-        /// </summary>
         private void ConfigureLayout()
         {
             if (_layoutConfigured)
@@ -114,7 +103,6 @@ namespace Game.Campaign.UI
                 nameRt.anchorMin = new Vector2(0f, 0.48f);
                 nameRt.anchorMax = new Vector2(1f, 0.95f);
                 nameRt.pivot = new Vector2(0f, 1f);
-                // Leave space for toggle (left) and capacity number (right).
                 nameRt.offsetMin = new Vector2(48f, 0f);
                 nameRt.offsetMax = new Vector2(-68f, 0f);
             }
@@ -149,6 +137,18 @@ namespace Game.Campaign.UI
                 compRt.offsetMin = new Vector2(48f, 0f);
                 compRt.offsetMax = new Vector2(-12f, 0f);
             }
+        }
+
+        private static string FormatDisplayName(string name)
+        {
+            if (string.IsNullOrEmpty(name))
+                return name;
+
+            return name
+                .Replace(" (North)", string.Empty)
+                .Replace(" (South)", string.Empty)
+                .Replace(" (East)", string.Empty)
+                .Replace(" (West)", string.Empty);
         }
     }
 }

@@ -24,7 +24,7 @@ namespace Game.General
     {
         [Header("Refs")]
         [SerializeField] private Game.Campaign.CampaignService _campaign;
-        [SerializeField] private TemporaryAlphaTroopRoster _roster;
+        [SerializeField] private CommanderTroopRoster _roster;
         [SerializeField] private TroopTravelController _travel;
         [SerializeField] private TroopMoraleSystem _morale;
         [SerializeField] private TgsNavigationPathfinder _pathfinder;
@@ -50,7 +50,7 @@ namespace Game.General
             if (_campaign == null)
                 _campaign = FindFirstObjectByType<Game.Campaign.CampaignService>();
             if (_roster == null)
-                _roster = FindFirstObjectByType<TemporaryAlphaTroopRoster>();
+                _roster = FindFirstObjectByType<CommanderTroopRoster>();
             if (_travel == null)
                 _travel = FindFirstObjectByType<TroopTravelController>();
             if (_morale == null)

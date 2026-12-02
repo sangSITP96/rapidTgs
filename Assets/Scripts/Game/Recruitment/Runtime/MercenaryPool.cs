@@ -5,10 +5,6 @@ using UnityEngine;
 
 namespace Game.Recruitment
 {
-    /// <summary>
-    /// Shared local source of truth for mercenary availability (Phase 19 prototype).
-    /// Not UI-bound; can later be fed by a backend without rewriting hiring UI.
-    /// </summary>
     public sealed class MercenaryPool : MonoBehaviour
     {
         [SerializeField] private MercenaryRecruitmentSettings settings;

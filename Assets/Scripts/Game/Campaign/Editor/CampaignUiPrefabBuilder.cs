@@ -44,13 +44,13 @@ namespace Game.Campaign.Editor
                 var go = new GameObject("CampaignService");
                 Undo.RegisterCreatedObjectUndo(go, "CampaignService");
                 service = go.AddComponent<CampaignService>();
-                go.AddComponent<TemporaryAlphaTroopRoster>();
+                go.AddComponent<CommanderTroopRoster>();
                 go.AddComponent<CampaignMapOfferHook>();
             }
             else
             {
-                if (service.GetComponent<TemporaryAlphaTroopRoster>() == null)
-                    service.gameObject.AddComponent<TemporaryAlphaTroopRoster>();
+                if (service.GetComponent<CommanderTroopRoster>() == null)
+                    service.gameObject.AddComponent<CommanderTroopRoster>();
                 if (service.GetComponent<CampaignMapOfferHook>() == null)
                     service.gameObject.AddComponent<CampaignMapOfferHook>();
             }
@@ -64,7 +64,7 @@ namespace Game.Campaign.Editor
             if (battleSettings != null)
                 so.FindProperty("_battleSettings").objectReferenceValue = battleSettings;
             so.FindProperty("_ownerRoster").objectReferenceValue =
-                service.GetComponent<TemporaryAlphaTroopRoster>();
+                service.GetComponent<CommanderTroopRoster>();
             so.ApplyModifiedPropertiesWithoutUndo();
 
             GameObject hudPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(
@@ -89,7 +89,7 @@ namespace Game.Campaign.Editor
                 var flowSo = new SerializedObject(flow);
                 flowSo.FindProperty("_service").objectReferenceValue = service;
                 flowSo.FindProperty("_roster").objectReferenceValue =
-                    service.GetComponent<TemporaryAlphaTroopRoster>();
+                    service.GetComponent<CommanderTroopRoster>();
                 flowSo.ApplyModifiedPropertiesWithoutUndo();
             }
 
@@ -240,7 +240,7 @@ namespace Game.Campaign.Editor
             scrollGo.transform.SetParent(root.transform, false);
             var scrollRt = scrollGo.GetComponent<RectTransform>();
             scrollRt.anchorMin = new Vector2(0.05f, 0.28f);
-            scrollRt.anchorMax = new Vector2(0.95f, 0.60f);
+            scrollRt.anchorMax = new Vector2(0.95f, 0.82f);
             scrollRt.offsetMin = Vector2.zero;
             scrollRt.offsetMax = Vector2.zero;
             var scrollBg = scrollGo.GetComponent<Image>();

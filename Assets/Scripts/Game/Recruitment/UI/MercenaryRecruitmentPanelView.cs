@@ -7,9 +7,6 @@ using UnityEngine.UI;
 
 namespace Game.Recruitment.UI
 {
-    /// <summary>
-    /// Mercenary Terminal ledger UI — table of offers with per-row Hire.
-    /// </summary>
     public sealed class MercenaryRecruitmentPanelView : MonoBehaviour
     {
         [SerializeField] private GameObject _root;
@@ -30,8 +27,6 @@ namespace Game.Recruitment.UI
         public event Action<MercenaryOfferRuntimeState> SelectionChanged;
 
         public MercenaryOfferRuntimeState SelectedOffer => _selected;
-
-        /// <summary>Always 1 — terminal hires one contract per Hire click (client mock).</summary>
         public int Quantity => 1;
 
         private void Awake()
@@ -158,11 +153,8 @@ namespace Game.Recruitment.UI
                 row.SetHireEnabled(ok);
             }
         }
-
-        /// <summary>Legacy no-op — Hire is per-row now.</summary>
         public void SetHireInteractable(bool interactable)
         {
-            // Kept for controller compatibility; per-row buttons are updated via RefreshAllHireButtons.
         }
 
         private void OnRowSelected(MercenaryRecruitmentRowView row)
@@ -185,7 +177,6 @@ namespace Game.Recruitment.UI
             {
                 if (_rows[i] == null)
                     continue;
-                // Avoid re-entrancy via SetSelected → Selected event.
                 bool isTarget = _rows[i] == row;
                 _rows[i].SetSelected(isTarget);
             }

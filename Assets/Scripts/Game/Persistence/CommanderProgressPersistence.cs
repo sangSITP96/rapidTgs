@@ -1,3 +1,4 @@
+using Game.Army;
 using Game.Currency;
 using Game.Recruitment;
 using Game.Troops;
@@ -5,21 +6,21 @@ using UnityEngine;
 
 namespace Game.Persistence
 {
-    /// <summary>
-    /// Loads/saves Gold, mercenary pool availability, and commander army into one local file.
-    /// </summary>
     [DefaultExecutionOrder(-40)]
     public sealed class CommanderProgressPersistence : MonoBehaviour
     {
         [SerializeField] private CurrencySystem currency;
         [SerializeField] private MercenaryPool pool;
-        [SerializeField] private TemporaryAlphaTroopRoster roster;
+        [SerializeField] private BrigadeContractPool brigadeContractPool;
+        [SerializeField] private CommanderTroopRoster roster;
+        [SerializeField] private ColonyArmyRegistry armyRegistry;
         [SerializeField] private string fileName = "commander_progress.json";
         [SerializeField] private bool loadOnAwake = true;
         [SerializeField] private bool saveOnQuit = true;
 
         private CommanderProgressRepository _repository;
         private bool _loaded;
+        private bool _suppressSaveOnQuit;
 
         public string FilePath => _repository != null ? _repository.FilePath : string.Empty;
         public bool HasLoaded => _loaded;
@@ -34,13 +35,13 @@ namespace Game.Persistence
 
         private void OnApplicationQuit()
         {
-            if (saveOnQuit)
+            if (saveOnQuit && !_suppressSaveOnQuit)
                 SaveNow();
         }
 
         private void OnApplicationPause(bool pauseStatus)
         {
-            if (pauseStatus && saveOnQuit)
+            if (pauseStatus && saveOnQuit && !_suppressSaveOnQuit)
                 SaveNow();
         }
 
@@ -50,19 +51,27 @@ namespace Game.Persistence
                 currency = FindFirstObjectByType<CurrencySystem>();
             if (pool == null)
                 pool = GetComponent<MercenaryPool>() ?? FindFirstObjectByType<MercenaryPool>();
+            if (brigadeContractPool == null)
+                brigadeContractPool = GetComponent<BrigadeContractPool>()
+                                      ?? FindFirstObjectByType<BrigadeContractPool>();
             if (roster == null)
-                roster = FindFirstObjectByType<TemporaryAlphaTroopRoster>();
+                roster = FindFirstObjectByType<CommanderTroopRoster>();
+            if (armyRegistry == null)
+                armyRegistry = GetComponent<ColonyArmyRegistry>()
+                               ?? FindFirstObjectByType<ColonyArmyRegistry>();
         }
 
         public void LoadNow()
         {
+            _suppressSaveOnQuit = false;
             ResolveRefs();
             pool?.EnsureInitialized();
+            brigadeContractPool?.EnsureInitialized();
+            armyRegistry?.EnsureArmies();
 
             CommanderProgressSaveData data = _repository.Load();
             if (data == null)
             {
-                // Fresh run: ensure currency starting balances if still zeroed and settings exist.
                 if (currency != null && currency.Gold == 0 && currency.Silver == 0)
                     currency.ResetToStartingBalances();
 
@@ -78,10 +87,27 @@ namespace Game.Persistence
             if (data.hasPool && pool != null && data.pool != null)
                 pool.ApplyAvailability(data.pool);
 
+            if (data.hasBrigadeContracts && brigadeContractPool != null && data.brigadeContracts != null)
+                brigadeContractPool.ApplyAvailability(data.brigadeContracts);
+
             if (data.hasArmy && roster != null && data.army != null)
                 roster.RestoreFromSave(data.army);
             else
                 roster?.EnsureSeededIfEmpty();
+
+            if (armyRegistry != null)
+            {
+                if (data.hasDirectionalArmies && data.directionalArmies != null)
+                {
+                    armyRegistry.RestoreFromAssignments(
+                        data.directionalArmies,
+                        name => roster != null ? roster.FindByName(name) : null);
+                }
+                else
+                {
+                    armyRegistry.EnsureArmies();
+                }
+            }
 
             _loaded = true;
             Debug.Log(
@@ -91,6 +117,7 @@ namespace Game.Persistence
 
         public void SaveNow()
         {
+            _suppressSaveOnQuit = false;
             ResolveRefs();
             if (_repository == null)
                 _repository = new CommanderProgressRepository(fileName);
@@ -110,10 +137,22 @@ namespace Game.Persistence
                 pool.CaptureAvailability(data.pool);
             }
 
+            if (brigadeContractPool != null)
+            {
+                data.hasBrigadeContracts = true;
+                brigadeContractPool.CaptureAvailability(data.brigadeContracts);
+            }
+
             if (roster != null)
             {
                 data.hasArmy = true;
                 roster.CaptureToSave(data.army);
+            }
+
+            if (armyRegistry != null)
+            {
+                data.hasDirectionalArmies = true;
+                armyRegistry.CaptureAssignments(data.directionalArmies);
             }
 
             _repository.Save(data);
@@ -121,6 +160,7 @@ namespace Game.Persistence
 
         public void DeleteSave()
         {
+            _suppressSaveOnQuit = true;
             if (_repository == null)
                 _repository = new CommanderProgressRepository(fileName);
             _repository.Delete();

@@ -221,7 +221,7 @@ namespace Game.General.Editor
             // Refresh scene HUD from updated prefab asset when possible.
             GameObject existingHud = GameObject.Find("CampaignHudRoot");
             var service = Object.FindFirstObjectByType<Game.Campaign.CampaignService>();
-            var roster = Object.FindFirstObjectByType<Game.Troops.TemporaryAlphaTroopRoster>();
+            var roster = Object.FindFirstObjectByType<Game.Troops.CommanderTroopRoster>();
 
             if (existingHud != null)
             {

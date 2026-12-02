@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a14b9a9f5dfc2c8449941decfe7e83f6, type: 3}
+  m_Name: BrigadeContractSettings
+  m_EditorClassIdentifier: 
+  contracts:
+  - contractId: brigade-infantry-standard
+    displayName: Infantry Brigade
+    goldPrice: 1500
+    initialAvailable: 4
+    battalions: 1
+    companiesPerBattalion: 2
+    platoonsPerCompany: 2
+    infantryPerPlatoon: 24
+    cavalryPerPlatoon: 0
+    archersPerPlatoon: 8
+  - contractId: brigade-mixed-assault
+    displayName: Mixed Assault Brigade
+    goldPrice: 2200
+    initialAvailable: 2
+    battalions: 2
+    companiesPerBattalion: 2
+    platoonsPerCompany: 2
+    infantryPerPlatoon: 16
+    cavalryPerPlatoon: 8
+    archersPerPlatoon: 8
+  - contractId: brigade-cavalry-screen
+    displayName: Cavalry Screen Brigade
+    goldPrice: 1800
+    initialAvailable: 3
+    battalions: 1
+    companiesPerBattalion: 2
+    platoonsPerCompany: 2
+    infantryPerPlatoon: 0
+    cavalryPerPlatoon: 20
+    archersPerPlatoon: 4

@@ -21,7 +21,7 @@ namespace Game.Campaign.UI
     public sealed class CampaignFlowController : MonoBehaviour
     {
         [SerializeField] private CampaignService _service;
-        [SerializeField] private TemporaryAlphaTroopRoster _roster;
+        [SerializeField] private CommanderTroopRoster _roster;
         [SerializeField] private CampaignMapOfferHook _mapOfferHook;
         [SerializeField] private TgsBiomeMapData _biomeMapData;
         [SerializeField] private WorldTime _worldTime;
@@ -192,7 +192,7 @@ namespace Game.Campaign.UI
             if (_service == null)
                 _service = FindFirstObjectByType<CampaignService>();
             if (_roster == null)
-                _roster = FindFirstObjectByType<TemporaryAlphaTroopRoster>();
+                _roster = FindFirstObjectByType<CommanderTroopRoster>();
             if (_mapOfferHook == null)
                 _mapOfferHook = FindFirstObjectByType<CampaignMapOfferHook>();
             if (_worldTime == null)
@@ -768,7 +768,7 @@ namespace Game.Campaign.UI
 
             if (_roster == null)
             {
-                Debug.LogWarning("[Campaign] Add Reinforcement failed — TemporaryAlphaTroopRoster missing.");
+                Debug.LogWarning("[Campaign] Add Reinforcement failed — CommanderTroopRoster missing.");
                 return;
             }
 

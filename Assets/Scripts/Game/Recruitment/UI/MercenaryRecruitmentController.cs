@@ -3,9 +3,6 @@ using UnityEngine;
 
 namespace Game.Recruitment.UI
 {
-    /// <summary>
-    /// Wires Mercenary Terminal panel to <see cref="MercenaryHiringService"/> and existing Gold events.
-    /// </summary>
     public sealed class MercenaryRecruitmentController : MonoBehaviour
     {
         [SerializeField] private MercenaryHiringService hiringService;
@@ -146,8 +143,6 @@ namespace Game.Recruitment.UI
                 panel.SetStatus("Select a mercenary.", true);
                 return;
             }
-
-            // Client mock: one Hire click = one contract (quantity 1).
             if (!hiringService.TryHire(offer.OfferId, 1, out string error))
                 panel.SetStatus(error ?? "Hire failed.", true);
         }

@@ -29,7 +29,7 @@ namespace Game.Campaign
         [SerializeField] private TgsNavigationPathfinder _pathfinder;
         [SerializeField] private TroopTravelController _travel;
         [SerializeField] private TerrainGridSystem _tgs;
-        [SerializeField] private TemporaryAlphaTroopRoster _ownerRoster;
+        [SerializeField] private CommanderTroopRoster _ownerRoster;
 
         [Header("Local / Debug Identity")]
         [Tooltip("CommanderId that maps to the local CurrencySystem wallet for TEMPORARY Alpha Owner payout.")]
@@ -108,7 +108,7 @@ namespace Game.Campaign
             if (_tgs == null)
                 _tgs = FindFirstObjectByType<TerrainGridSystem>();
             if (_ownerRoster == null)
-                _ownerRoster = FindFirstObjectByType<TemporaryAlphaTroopRoster>();
+                _ownerRoster = FindFirstObjectByType<CommanderTroopRoster>();
             if (_ownerRoster != null)
                 _ownerRoster.SetCommanderId(_localCommanderId);
         }

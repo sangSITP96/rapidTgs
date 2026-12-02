@@ -7,15 +7,10 @@ using UnityEngine;
 
 namespace Game.Recruitment
 {
-    /// <summary>
-    /// Configurable mercenary offer template (identity, composition, price, stock, UI labels).
-    /// Runtime availability is tracked separately by <see cref="MercenaryPool"/>.
-    /// </summary>
     [Serializable]
     public sealed class MercenaryOfferDefinition
     {
         [SerializeField] private string offerId = "merc-squad";
-        [Tooltip("Optional override. If empty, UNIT column shows TroopUnitType name (Squad/Platoon/…).")]
         [SerializeField] private string displayName;
         [SerializeField] private TroopUnitType unitType = TroopUnitType.Squad;
         [SerializeField, Min(0)] private int infantry = 8;
@@ -23,13 +18,10 @@ namespace Game.Recruitment
         [SerializeField, Min(0)] private int archers;
         [SerializeField, Min(0)] private int goldPrice = 50;
         [SerializeField, Min(0)] private int initialAvailable = 10;
-        [Header("Terminal UI labels (display-only placeholders)")]
         [SerializeField] private SeasonId seasonAffinity = SeasonId.Autumn;
         [SerializeField] private MercenaryCombatAffinity combatAffinity = MercenaryCombatAffinity.Attack;
 
         public string OfferId => string.IsNullOrWhiteSpace(offerId) ? UnitColumnLabel : offerId;
-
-        /// <summary>UNIT column — prefer short formation name matching client mock.</summary>
         public string UnitColumnLabel =>
             string.IsNullOrWhiteSpace(displayName) ? unitType.ToString() : displayName;
 

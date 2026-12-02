@@ -5,9 +5,6 @@ using UnityEngine;
 
 namespace Game.Recruitment
 {
-    /// <summary>
-    /// Runtime view of one mercenary offer: definition + live availability.
-    /// </summary>
     [Serializable]
     public sealed class MercenaryOfferRuntimeState
     {

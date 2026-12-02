@@ -5,12 +5,7 @@ using UnityEngine;
 
 namespace Game.Troops
 {
-    /// <summary>
-    /// TEMPORARY Alpha/test roster — also the Phase 19 destination for hired mercenaries.
-    /// Campaign / General read available units via <see cref="ITroopUnitRoster"/>.
-    /// Supports runtime add + save/load so Recruitment is not a parallel army.
-    /// </summary>
-    public sealed class TemporaryAlphaTroopRoster : MonoBehaviour, ITroopUnitRoster
+    public sealed class CommanderTroopRoster : MonoBehaviour, ITroopUnitRoster
     {
         [SerializeField] private string _commanderId = "local-commander";
 
@@ -24,14 +19,11 @@ namespace Game.Troops
 
         private void Awake()
         {
-            // CommanderProgressPersistence (execution order -40) may restore first.
-            // Only seed when no save restore and the army is still empty.
             EnsureSeededIfEmpty();
         }
 
         private void Start()
         {
-            // Late safety: if persistence was added after Awake in the same frame, still seed once.
             EnsureSeededIfEmpty();
         }
 
@@ -61,6 +53,21 @@ namespace Game.Troops
             return _allUnits;
         }
 
+        public TroopUnit FindByName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                return null;
+
+            for (int i = 0; i < _allUnits.Count; i++)
+            {
+                TroopUnit unit = _allUnits[i];
+                if (unit != null && unit.Name == name)
+                    return unit;
+            }
+
+            return null;
+        }
+
         public bool TryMarkDeployed(TroopUnit unit)
         {
             if (unit == null)
@@ -86,17 +93,11 @@ namespace Game.Troops
             return true;
         }
 
-        /// <summary>
-        /// Extra seed units for reinforcement testing (Support Commander).
-        /// </summary>
         public TroopUnit CreateReinforcementUnit(string name, TroopUnitType type, int infantry, int cavalry, int archers)
         {
             return CreateAndAddUnit(name, type, infantry, cavalry, archers);
         }
 
-        /// <summary>
-        /// Phase 19: add a purchased mercenary into this commander's army.
-        /// </summary>
         public TroopUnit CreateHiredUnit(string name, TroopUnitType type, int infantry, int cavalry, int archers)
         {
             return CreateAndAddUnit(name, type, infantry, cavalry, archers);
@@ -128,16 +129,7 @@ namespace Game.Troops
                 if (unit == null)
                     continue;
 
-                ArmyComposition comp = unit.DirectTroops;
-                destination.Add(new TroopUnitSaveEntry
-                {
-                    name = unit.Name,
-                    unitType = (int)unit.UnitType,
-                    infantry = comp.Infantry,
-                    cavalry = comp.Cavalry,
-                    archers = comp.Archers,
-                    deployed = _deployed.Contains(unit)
-                });
+                destination.Add(CaptureUnit(unit, _deployed.Contains(unit)));
             }
         }
 
@@ -157,13 +149,68 @@ namespace Game.Troops
                 if (entry == null)
                     continue;
 
-                var type = (TroopUnitType)entry.unitType;
-                var unit = new TroopUnit(type, entry.name);
-                unit.TrySetDirectTroops(entry.infantry, entry.cavalry, entry.archers, out _);
+                TroopUnit unit = RestoreUnit(entry);
+                if (unit == null)
+                    continue;
+
                 _allUnits.Add(unit);
                 if (entry.deployed)
                     _deployed.Add(unit);
             }
+        }
+
+        private static TroopUnitSaveEntry CaptureUnit(TroopUnit unit, bool deployed)
+        {
+            ArmyComposition comp = unit.DirectTroops;
+            var entry = new TroopUnitSaveEntry
+            {
+                name = unit.Name,
+                unitType = (int)unit.UnitType,
+                infantry = comp.Infantry,
+                cavalry = comp.Cavalry,
+                archers = comp.Archers,
+                deployed = deployed,
+                children = null
+            };
+
+            if (unit.ChildCount > 0)
+            {
+                entry.children = new List<TroopUnitSaveEntry>(unit.ChildCount);
+                for (int i = 0; i < unit.ChildCount; i++)
+                {
+                    TroopUnit child = unit.Children[i];
+                    if (child != null)
+                        entry.children.Add(CaptureUnit(child, false));
+                }
+            }
+
+            return entry;
+        }
+
+        private static TroopUnit RestoreUnit(TroopUnitSaveEntry entry)
+        {
+            var type = (TroopUnitType)entry.unitType;
+            var unit = new TroopUnit(type, entry.name);
+            unit.TrySetDirectTroops(entry.infantry, entry.cavalry, entry.archers, out _);
+
+            if (entry.children == null || entry.children.Count == 0)
+                return unit;
+
+            for (int i = 0; i < entry.children.Count; i++)
+            {
+                TroopUnitSaveEntry childEntry = entry.children[i];
+                if (childEntry == null)
+                    continue;
+
+                TroopUnit child = RestoreUnit(childEntry);
+                if (child == null)
+                    continue;
+
+                if (!unit.TryAddChild(child, out string error))
+                    Debug.LogWarning($"[CommanderTroopRoster] Restore child failed ({unit.Name} ← {child.Name}): {error}");
+            }
+
+            return unit;
         }
 
         private TroopUnit CreateAndAddUnit(string name, TroopUnitType type, int infantry, int cavalry, int archers)
@@ -172,7 +219,7 @@ namespace Game.Troops
             var unit = new TroopUnit(type, name);
             if (!unit.TrySetDirectTroops(infantry, cavalry, archers, out string error))
             {
-                Debug.LogWarning($"[TemporaryAlphaTroopRoster] Failed to create {name}: {error}");
+                Debug.LogWarning($"[CommanderTroopRoster] Failed to create {name}: {error}");
                 return null;
             }
 
@@ -186,7 +233,6 @@ namespace Game.Troops
             _allUnits.Clear();
             _deployed.Clear();
 
-            // Seed matches client SELECT TROOPS example (flat DirectTroops — hierarchy TryAddChild still stubbed).
             _allUnits.Add(Build(TroopUnitType.Platoon, "Platoon A", 16, 8, 8));
             _allUnits.Add(Build(TroopUnitType.Platoon, "Platoon B", 20, 4, 8));
             _allUnits.Add(Build(TroopUnitType.Squad, "Squad A", 8, 0, 0));
@@ -196,7 +242,7 @@ namespace Game.Troops
         {
             var unit = new TroopUnit(type, name);
             if (!unit.TrySetDirectTroops(new ArmyComposition(infantry, cavalry, archers), out string error))
-                Debug.LogWarning($"[TemporaryAlphaTroopRoster] Failed to seed {name}: {error}");
+                Debug.LogWarning($"[CommanderTroopRoster] Failed to seed {name}: {error}");
             return unit;
         }
     }

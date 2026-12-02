@@ -66,9 +66,6 @@ namespace Game.Recruitment.Editor
             var so = new SerializedObject(asset);
             SerializedProperty offers = so.FindProperty("offers");
             offers.ClearArray();
-            // unitType: Squad=0 Platoon=1 Company=2 Battalion=3
-            // season: Spring=0 Summer=1 Autumn=2 Winter=3
-            // combat: Attack=0 Defense=1 Health=2
             AddOffer(offers, "merc-company-autumn-atk", null, 2, 128, 0, 0, 820, 4, 2, 0);
             AddOffer(offers, "merc-platoon-winter-def", null, 1, 32, 0, 0, 210, 6, 3, 1);
             AddOffer(offers, "merc-squad-spring-hp", null, 0, 8, 0, 0, 55, 10, 0, 2);
@@ -125,7 +122,6 @@ namespace Game.Recruitment.Editor
         public static void WireIntoActiveScene()
         {
             CreateDefaultSettings();
-            // Ensure offer list matches Terminal table placeholders (safe to re-run).
             MercenaryRecruitmentSettings settings =
                 AssetDatabase.LoadAssetAtPath<MercenaryRecruitmentSettings>(SettingsPath);
             if (settings != null)
@@ -134,9 +130,7 @@ namespace Game.Recruitment.Editor
             BuildAllPrefabs();
 
             settings = AssetDatabase.LoadAssetAtPath<MercenaryRecruitmentSettings>(SettingsPath);
-
-            // Runtime services — prefer next to CampaignService / roster.
-            TemporaryAlphaTroopRoster roster = Object.FindFirstObjectByType<TemporaryAlphaTroopRoster>();
+            CommanderTroopRoster roster = Object.FindFirstObjectByType<CommanderTroopRoster>();
             GameObject serviceHost;
             if (roster != null)
                 serviceHost = roster.gameObject;
@@ -149,13 +143,13 @@ namespace Game.Recruitment.Editor
                 {
                     serviceHost = new GameObject("RecruitmentService");
                     Undo.RegisterCreatedObjectUndo(serviceHost, "RecruitmentService");
-                    roster = serviceHost.AddComponent<TemporaryAlphaTroopRoster>();
+                    roster = serviceHost.AddComponent<CommanderTroopRoster>();
                 }
             }
 
             if (roster == null)
-                roster = serviceHost.GetComponent<TemporaryAlphaTroopRoster>()
-                         ?? serviceHost.AddComponent<TemporaryAlphaTroopRoster>();
+                roster = serviceHost.GetComponent<CommanderTroopRoster>()
+                         ?? serviceHost.AddComponent<CommanderTroopRoster>();
 
             MercenaryPool pool = serviceHost.GetComponent<MercenaryPool>()
                                  ?? Undo.AddComponent<MercenaryPool>(serviceHost);
@@ -197,8 +191,6 @@ namespace Game.Recruitment.Editor
             persistSo.FindProperty("pool").objectReferenceValue = pool;
             persistSo.FindProperty("roster").objectReferenceValue = roster;
             persistSo.ApplyModifiedPropertiesWithoutUndo();
-
-            // UI under CampaignHudRoot or any Canvas.
             Transform parent = null;
             GameObject hud = GameObject.Find("CampaignHudRoot");
             if (hud != null)
@@ -326,8 +318,6 @@ namespace Game.Recruitment.Editor
 
             return buttonGo.GetComponent<Button>();
         }
-
-        // Column x-fractions: UNIT TROOPS SEASON TYPE COMBAT GOLD HIRE
         private static readonly float[] ColMins = { 0.00f, 0.13f, 0.22f, 0.38f, 0.54f, 0.70f, 0.82f };
         private static readonly float[] ColMaxs = { 0.13f, 0.22f, 0.38f, 0.54f, 0.70f, 0.82f, 1.00f };
         private static readonly string[] ColHeaders =
@@ -359,8 +349,6 @@ namespace Game.Recruitment.Editor
 
             Button hire = CreateHireButton(root.transform, 6);
             TMP_Text hireLabel = hire.GetComponentInChildren<TMP_Text>();
-
-            // Bottom rule
             var rule = new GameObject("Rule", typeof(RectTransform), typeof(Image));
             rule.transform.SetParent(root.transform, false);
             var ruleRt = rule.GetComponent<RectTransform>();
@@ -389,8 +377,6 @@ namespace Game.Recruitment.Editor
             var root = CreatePanelRoot("MercenaryRecruitmentPanel", new Vector2(920, 620));
             var view = root.AddComponent<MercenaryRecruitmentPanelView>();
             root.AddComponent<MercenaryRecruitmentController>();
-
-            // Title with side rules look
             TMP_Text title = AddTmp(root.transform, "Title", "MERCENARY TERMINAL", 30, FontStyles.Bold, TextAlignmentOptions.Center);
             StretchTop(title.rectTransform, 14, 42);
             title.color = new Color(0.18f, 0.16f, 0.14f, 1f);
@@ -403,8 +389,6 @@ namespace Game.Recruitment.Editor
             goldRt.anchoredPosition = new Vector2(-24f, -18f);
             goldRt.sizeDelta = new Vector2(220f, 28f);
             gold.color = new Color(0.35f, 0.28f, 0.12f, 1f);
-
-            // Column headers
             var headerGo = new GameObject("Header", typeof(RectTransform), typeof(Image));
             headerGo.transform.SetParent(root.transform, false);
             var headerRt = headerGo.GetComponent<RectTransform>();
@@ -423,8 +407,6 @@ namespace Game.Recruitment.Editor
                 h.fontSizeMin = 9f;
                 h.color = new Color(0.18f, 0.16f, 0.14f, 1f);
             }
-
-            // Scrollable body
             var scrollGo = new GameObject("TroopListScroll", typeof(RectTransform), typeof(Image), typeof(ScrollRect));
             scrollGo.transform.SetParent(root.transform, false);
             var scrollRt = scrollGo.GetComponent<RectTransform>();
@@ -470,8 +452,6 @@ namespace Game.Recruitment.Editor
 
             scroll.viewport = viewportRt;
             scroll.content = listRt;
-
-            // Simple scrollbar
             var barGo = new GameObject("Scrollbar", typeof(RectTransform), typeof(Image), typeof(Scrollbar));
             barGo.transform.SetParent(scrollGo.transform, false);
             var barRt = barGo.GetComponent<RectTransform>();
@@ -576,7 +556,6 @@ namespace Game.Recruitment.Editor
             rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, 0.5f);
             var image = root.GetComponent<Image>();
-            // Parchment / ledger background
             image.color = new Color(0.89f, 0.84f, 0.74f, 0.97f);
             return root;
         }

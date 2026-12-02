@@ -7,10 +7,6 @@ using UnityEngine.UI;
 
 namespace Game.Recruitment.UI
 {
-    /// <summary>
-    /// One ledger row in Mercenary Terminal:
-    /// UNIT | TROOPS | SEASON AFFINITY | TYPE | COMBAT AFFINITY | GOLD | HIRE
-    /// </summary>
     public sealed class MercenaryRecruitmentRowView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
     {
         [SerializeField] private Image _background;
@@ -114,7 +110,6 @@ namespace Game.Recruitment.UI
 
         public void OnPointerClick(PointerEventData eventData)
         {
-            // Don't treat Hire button presses as row-select only — HireClicked already handles that.
             if (_hireButton != null &&
                 eventData.pointerPress != null &&
                 eventData.pointerPress.transform.IsChildOf(_hireButton.transform))

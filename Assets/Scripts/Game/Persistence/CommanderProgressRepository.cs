@@ -4,10 +4,6 @@ using UnityEngine;
 
 namespace Game.Persistence
 {
-    /// <summary>
-    /// Local JSON save for commander progress (currency, recruitment pool, army).
-    /// Mirrors <see cref="ColonyEventLogRepository"/> style — no networking.
-    /// </summary>
     public sealed class CommanderProgressRepository
     {
         private readonly string _filePath;

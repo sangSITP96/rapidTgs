@@ -1448,6 +1448,79 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 50, y: -30, z: 0}
+--- !u!1 &205714371
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 205714373}
+  - component: {fileID: 205714372}
+  m_Layer: 0
+  m_Name: TerritoryPlacement
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &205714372
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 205714371}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7183efd9736e2e41ab6c75f6224f4d5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _detailMapRoot: {fileID: 0}
+  _detailMapSize: 40
+  _territoryId: 0
+  _solidForestTexture: {fileID: 2800000, guid: cae058e87ea19c143b7a0a2372ab7b3f, type: 3}
+  _forestBaseMaterialTemplate: {fileID: 0}
+  _applyForestBase: 1
+  _lakeTextures: []
+  _grassClearingTextures:
+  - {fileID: 2800000, guid: 9ad70797838b578489e2b3c26013546f, type: 3}
+  - {fileID: 2800000, guid: 0d0b95bc75c8ffc46b6db93e941a27d4, type: 3}
+  - {fileID: 2800000, guid: 50658193682ad624a936a8cedb8b8dcf, type: 3}
+  - {fileID: 2800000, guid: 8d9d6a0b73a67b24d889e34546dc542e, type: 3}
+  _featureMaterialTemplate: {fileID: 2100000, guid: f94ba1df67c7a0d41b7750ad39fd3b5a, type: 2}
+  _lakeCount: 0
+  _grassClearingCount: 2
+  _lakeLocalWidth: 6
+  _grassClearingLocalWidth: 5
+  _aspectScale: 1
+  _seed: 1
+  _maxAttemptsPerFeature: 40
+  _footprintInset: 0.92
+  _overlapRadiusScale: 0.85
+  _featureHeightOffset: 0.05
+  _featureSortNudge: 0.001
+  _featureAlphaCutoff: 0.35
+  _avoidZones: []
+  _drawGizmos: 1
+  _logResults: 1
+  _lastLayout: []
+--- !u!4 &205714373
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 205714371}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.08369262, y: 0.72251844, z: -0.13972273}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &205733900
 GameObject:
   m_ObjectHideFlags: 0
@@ -2786,7 +2859,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.3}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 20, y: -20.000732}
+  m_AnchoredPosition: {x: 20, y: -20.000366}
   m_SizeDelta: {x: 600, y: -20}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &434964825
@@ -3320,6 +3393,8 @@ GameObject:
   - component: {fileID: 503868534}
   - component: {fileID: 503868532}
   - component: {fileID: 503868533}
+  - component: {fileID: 503868536}
+  - component: {fileID: 503868535}
   m_Layer: 0
   m_Name: CampaignService
   m_TagString: Untagged
@@ -3435,9 +3510,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   pool: {fileID: 503868534}
+  brigadeContractPool: {fileID: 503868536}
+  armyRegistry: {fileID: 503868535}
   currency: {fileID: 1158849371}
   roster: {fileID: 503868528}
   persistence: {fileID: 503868533}
+  defaultHireDirection: 0
 --- !u!114 &503868533
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3452,7 +3530,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   currency: {fileID: 1158849371}
   pool: {fileID: 503868534}
+  brigadeContractPool: {fileID: 503868536}
   roster: {fileID: 503868528}
+  armyRegistry: {fileID: 503868535}
   fileName: commander_progress.json
   loadOnAwake: 1
   saveOnQuit: 1
@@ -3469,6 +3549,47 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   settings: {fileID: 11400000, guid: 50e5e82f94888d048a5650f25c7539d4, type: 2}
+--- !u!114 &503868535
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 503868527}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25d2e3ab80a9204469f66457f1c3b05e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  mapAnchor: {fileID: 0}
+  placeholderScale: 8
+  placeholderY: 2
+  slots:
+  - direction: 0
+    spawnOffset: {x: 0, y: 0, z: 120}
+    placeholderColor: {r: 0.3, g: 0.55, b: 1, a: 1}
+  - direction: 1
+    spawnOffset: {x: 0, y: 0, z: -120}
+    placeholderColor: {r: 1, g: 0.45, b: 0.3, a: 1}
+  - direction: 2
+    spawnOffset: {x: 120, y: 0, z: 0}
+    placeholderColor: {r: 0.35, g: 0.85, b: 0.4, a: 1}
+  - direction: 3
+    spawnOffset: {x: -120, y: 0, z: 0}
+    placeholderColor: {r: 0.95, g: 0.85, b: 0.25, a: 1}
+--- !u!114 &503868536
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 503868527}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 87f1efe1320e11a4a95a5dbf78ff216b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  settings: {fileID: 11400000, guid: 3416ff475ef1a92489932ace185df0d7, type: 2}
 --- !u!1 &513891001
 GameObject:
   m_ObjectHideFlags: 0
@@ -17499,6 +17620,57 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2046077527
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2046077529}
+  - component: {fileID: 2046077528}
+  m_Layer: 0
+  m_Name: ColonyArmyDebug
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2046077528
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2046077527}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af178a247ff84ab40aa64dee4aaf2c2c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  hiring: {fileID: 503868532}
+  contractPool: {fileID: 503868536}
+  armyRegistry: {fileID: 503868535}
+  roster: {fileID: 503868528}
+  currency: {fileID: 1158849371}
+  persistence: {fileID: 503868533}
+  showGui: 1
+--- !u!4 &2046077529
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2046077527}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2060517411
 GameObject:
   m_ObjectHideFlags: 0
@@ -18543,3 +18715,5 @@ SceneRoots:
   - {fileID: 503868531}
   - {fileID: 1793900803}
   - {fileID: 1549247614}
+  - {fileID: 205714373}
+  - {fileID: 2046077529}
