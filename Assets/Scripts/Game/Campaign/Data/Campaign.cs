@@ -33,9 +33,12 @@ namespace Game.Campaign
         [SerializeField] private int nextBattleIndex;
         [SerializeField] private bool rewardPaid;
 
-        /// <summary>
-        /// Soft record only — no TGS ownership system. Set when Outcome == Won.
-        /// </summary>
+        [SerializeField] private string selectedStrategyId;
+        [SerializeField] private bool selectedStrategyIsPreferred;
+        [SerializeField] private bool hasSelectedStrategy;
+        [SerializeField] private float selectedStrategyGenericPWin = 0.6f;
+        [SerializeField] private CampaignBattleSimMode battleSimMode = CampaignBattleSimMode.Rps;
+
         [SerializeField] private bool recordedOwnerTerritoryWin;
 
         public string CampaignId => campaignId;
@@ -70,12 +73,19 @@ namespace Game.Campaign
         public bool RewardPaid => rewardPaid;
         public bool RecordedOwnerTerritoryWin => recordedOwnerTerritoryWin;
 
+        public string SelectedStrategyId => selectedStrategyId;
+        public bool SelectedStrategyIsPreferred => selectedStrategyIsPreferred;
+        public bool HasSelectedStrategy => hasSelectedStrategy;
+        public float SelectedStrategyGenericPWin => selectedStrategyGenericPWin;
+        public CampaignBattleSimMode BattleSimMode => battleSimMode;
+
         public static Campaign CreateOffered(
             string campaignId,
             int territoryIndex,
             string ownerCommanderId,
             double durationGameSeconds,
-            Vector3? marchDestinationWorld = null)
+            Vector3? marchDestinationWorld = null,
+            CampaignBattleSimMode battleSimMode = CampaignBattleSimMode.Rps)
         {
             bool hasDestination = marchDestinationWorld.HasValue;
             return new Campaign
@@ -93,7 +103,8 @@ namespace Game.Campaign
                 supports = new List<CampaignSupport>(),
                 battleHistory = new List<CampaignBattleRecord>(),
                 currentController = CampaignControllerSide.Fist,
-                durationGameSeconds = durationGameSeconds
+                durationGameSeconds = durationGameSeconds,
+                battleSimMode = battleSimMode
             };
         }
 
@@ -185,6 +196,22 @@ namespace Game.Campaign
         public void MarkRewardPaid() => rewardPaid = true;
 
         public void MarkRecordedOwnerTerritoryWin() => recordedOwnerTerritoryWin = true;
+
+        public void SetSelectedStrategy(string optionId, bool isPreferred, float genericPWin = 0.6f)
+        {
+            selectedStrategyId = optionId;
+            selectedStrategyIsPreferred = isPreferred;
+            hasSelectedStrategy = true;
+            selectedStrategyGenericPWin = Mathf.Clamp01(genericPWin);
+        }
+
+        public void ClearSelectedStrategy()
+        {
+            selectedStrategyId = null;
+            selectedStrategyIsPreferred = false;
+            hasSelectedStrategy = false;
+            selectedStrategyGenericPWin = 0.6f;
+        }
 
         public bool TryFindContribution(string contributionId, out TroopContribution contribution, out string commanderId)
         {

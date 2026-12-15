@@ -14,10 +14,28 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   battlesPerDay: 4
   battleDurationGameHours: 2
-  campaignDurationGameHours: 24
+  campaignDurationGameHours: 72
   baseSilverPayment: 100
   silverPerBattleWin: 10
   silverPerBattleLoss: -5
   equalArmySizeForAlpha: 1
   temporaryAlphaRewardOwnerOnly: 1
   requireLargeBattleMode: 1
+  battleSimMode: 1
+  strategyOptionCount: 3
+  mockCommanders:
+  - commanderId: support-commander-b
+    displayName: Player B
+    infantry: 24
+    cavalry: 8
+    archers: 8
+  - commanderId: support-commander-c
+    displayName: Player C
+    infantry: 16
+    cavalry: 16
+    archers: 8
+  rpsProjectedWinRate: 0.5
+  genericPWinMin: 0.45
+  genericPWinMax: 0.75
+  genericWinnerSurviveRate: 0.85
+  genericLoserSurviveRate: 0.45

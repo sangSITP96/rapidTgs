@@ -81,5 +81,37 @@ namespace Game.Campaign
                 resolved = true
             };
         }
+
+        public static CampaignBattleRecord CreateResolvedFromSurvivors(
+            int battleIndex,
+            int gameDayIndex,
+            double totalGameSeconds,
+            ArmyComposition commanderSent,
+            ArmyComposition fistSent,
+            ArmyComposition commanderSurviving,
+            ArmyComposition fistSurviving,
+            float commanderWinningPercentage,
+            float fistWinningPercentage,
+            CampaignBattleSideResult sideResult,
+            int seedUsed)
+        {
+            return new CampaignBattleRecord
+            {
+                battleIndex = battleIndex,
+                gameDayIndex = gameDayIndex,
+                totalGameSeconds = totalGameSeconds,
+                resolveMode = BattleResolveMode.LargeCasualties,
+                commanderTroopsSent = commanderSent,
+                fistTroopsSent = fistSent,
+                commanderSurviving = commanderSurviving,
+                fistSurviving = fistSurviving,
+                commanderWinningPercentage = commanderWinningPercentage,
+                fistWinningPercentage = fistWinningPercentage,
+                sideResult = sideResult,
+                seedUsed = seedUsed,
+                resolved = true
+            };
+        }
     }
 }
+

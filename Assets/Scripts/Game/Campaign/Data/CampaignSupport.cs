@@ -5,7 +5,9 @@ using UnityEngine;
 namespace Game.Campaign
 {
     /// <summary>
-    /// Supporting Commander on a Campaign owned by someone else.
+    /// Another Mercenary Commander (real player id) contributing to a Campaign they do not own.
+    /// Keyed by stable commanderId — not by display name or Colony.
+    /// Offline mocks use the same shape. Unrelated to future Colony Draft.
     /// Contribution/participation data is retained for future reward rules.
     /// </summary>
     [Serializable]

@@ -48,6 +48,7 @@ namespace Game.Campaign
         private int _lastFailedBattleSlot = -1;
 
         public CampaignSettings Settings => _campaignSettings;
+        public BattleSettings BattleSettings => _battleSettings;
         public Campaign ActiveCampaign => _activeCampaign;
         public string LocalCommanderId => _localCommanderId;
         public ITroopUnitRoster OwnerRoster => _ownerRoster;
@@ -181,17 +182,20 @@ namespace Game.Campaign
             }
 
             string id = "campaign-" + Guid.NewGuid().ToString("N").Substring(0, 16);
+            CampaignBattleSimMode simMode = _campaignSettings.BattleSimMode;
             _activeCampaign = Campaign.CreateOffered(
                 id,
                 territoryIndex,
                 ownerCommanderId,
                 _campaignSettings.CampaignDurationGameSeconds,
-                marchDestinationWorld);
+                marchDestinationWorld,
+                simMode);
 
             NotifyChanged();
             CampaignOffered?.Invoke(_activeCampaign);
             Debug.Log(
                 $"[Campaign] Offered {id} territory={territoryIndex} owner={ownerCommanderId} " +
+                $"battleSimMode={simMode} " +
                 $"dest={(marchDestinationWorld.HasValue ? marchDestinationWorld.Value.ToString() : "centroid-fallback")} " +
                 $"(not Active — waiting Accept → March → InCamp)");
             return _activeCampaign;

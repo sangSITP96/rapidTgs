@@ -1,3 +1,4 @@
+using System;
 using Game.Battle;
 using Game.Core.WorldTime;
 using UnityEngine;
@@ -36,8 +37,6 @@ namespace Game.Campaign
             if (fistSelector == null)
                 fistSelector = new RandomEqualFistForceSelector();
 
-            // Alpha default: equal totals when EqualArmySizeForAlpha.
-            // If false, F.I.S.T. sizing rule is not yet defined by client — do not invent; keep equal for now.
             int fistTotal = commanderForce.Total;
 
             int seed = unchecked(
@@ -45,8 +44,29 @@ namespace Game.Campaign
                 (campaign.NextBattleIndex * 397) ^
                 commanderForce.Total);
 
-            // Snapshot troops sent BEFORE resolve (also available on BattleResult.Starting after).
             ArmyComposition fistForce = fistSelector.CreateForce(fistTotal, seed ^ 0x5F3759DF);
+
+            CampaignBattleSimMode mode = campaign.BattleSimMode;
+
+            if (mode == CampaignBattleSimMode.Generic && campaign.HasSelectedStrategy)
+            {
+                return TryRunGenericBattle(
+                    campaign,
+                    campaignSettings,
+                    worldTime,
+                    commanderForce,
+                    fistForce,
+                    seed,
+                    out record,
+                    out error);
+            }
+
+            if (mode == CampaignBattleSimMode.Generic && !campaign.HasSelectedStrategy)
+            {
+                Debug.LogWarning(
+                    "[Campaign] Generic mode but no Strategy selected — falling back to RPS for this battle " +
+                    "(do not auto-lose on missing strategy data).");
+            }
 
             if (campaignSettings.RequireLargeBattleMode)
             {
@@ -60,6 +80,30 @@ namespace Game.Campaign
                     return false;
                 }
             }
+
+            return TryRunRpsBattle(
+                campaign,
+                battleSettings,
+                worldTime,
+                commanderForce,
+                fistForce,
+                seed,
+                out record,
+                out error);
+        }
+
+        private static bool TryRunRpsBattle(
+            Campaign campaign,
+            BattleSettings battleSettings,
+            WorldTime worldTime,
+            ArmyComposition commanderForce,
+            ArmyComposition fistForce,
+            int seed,
+            out CampaignBattleRecord record,
+            out string error)
+        {
+            record = null;
+            error = null;
 
             var input = new BattleInput(commanderForce, fistForce);
             var context = new BattleContext(applyDefenderAdvantage: true, seed: seed);
@@ -86,17 +130,118 @@ namespace Game.Campaign
                 fistWp,
                 sideResult);
 
+            FinalizeBattle(campaign, record, sideResult, cmdWp, fistWp, "RPS");
+            return true;
+        }
+
+        private static bool TryRunGenericBattle(
+            Campaign campaign,
+            CampaignSettings campaignSettings,
+            WorldTime worldTime,
+            ArmyComposition commanderForce,
+            ArmyComposition fistForce,
+            int seed,
+            out CampaignBattleRecord record,
+            out string error)
+        {
+            record = null;
+            error = null;
+
+            float pWin = Mathf.Clamp01(campaign.SelectedStrategyGenericPWin);
+            var rng = new System.Random(seed);
+            bool commanderWins = rng.NextDouble() < pWin;
+
+            float winnerRate = Mathf.Clamp01(campaignSettings.GenericWinnerSurviveRate);
+            float loserRate = Mathf.Clamp01(campaignSettings.GenericLoserSurviveRate);
+            if (loserRate >= winnerRate)
+                loserRate = Mathf.Max(0f, winnerRate - 0.05f);
+
+            ArmyComposition cmdSurv = ScaleSurvivors(
+                commanderForce,
+                commanderWins ? winnerRate : loserRate);
+            ArmyComposition fistSurv = ScaleSurvivors(
+                fistForce,
+                commanderWins ? loserRate : winnerRate);
+
+            float cmdWp = CampaignBattleOutcomeEvaluator.SafeRatio(cmdSurv.Total, commanderForce.Total);
+            float fistWp = CampaignBattleOutcomeEvaluator.SafeRatio(fistSurv.Total, fistForce.Total);
+
+            CampaignBattleSideResult sideResult;
+            const float epsilon = 1e-6f;
+            if (cmdWp > fistWp + epsilon)
+                sideResult = CampaignBattleSideResult.CommanderWin;
+            else if (fistWp > cmdWp + epsilon)
+                sideResult = CampaignBattleSideResult.FistWin;
+            else
+                sideResult = CampaignBattleSideResult.Draw;
+
+            CampaignBattleSideResult expected = commanderWins
+                ? CampaignBattleSideResult.CommanderWin
+                : CampaignBattleSideResult.FistWin;
+            if (sideResult != expected)
+            {
+                error =
+                    "Generic mode WP inconsistent with rolled winner. " +
+                    "Check GenericWinnerSurviveRate > GenericLoserSurviveRate.";
+                return false;
+            }
+
+            record = CampaignBattleRecord.CreateResolvedFromSurvivors(
+                campaign.NextBattleIndex,
+                worldTime.GetDayIndex(),
+                worldTime.TotalGameSeconds,
+                commanderForce,
+                fistForce,
+                cmdSurv,
+                fistSurv,
+                cmdWp,
+                fistWp,
+                sideResult,
+                seed);
+
+            FinalizeBattle(
+                campaign,
+                record,
+                sideResult,
+                cmdWp,
+                fistWp,
+                $"Generic/pWin={pWin:0.###}/seed");
+            return true;
+        }
+
+        private static void FinalizeBattle(
+            Campaign campaign,
+            CampaignBattleRecord record,
+            CampaignBattleSideResult sideResult,
+            float cmdWp,
+            float fistWp,
+            string modeTag)
+        {
             campaign.AddBattleRecord(record);
             campaign.IncrementBattlesCompletedToday();
             CampaignTerritoryControlTracker.ApplyBattleResult(campaign, sideResult);
 
             Debug.Log(
-                $"[Campaign] Battle #{record.BattleIndex} {sideResult} " +
+                $"[Campaign] Battle #{record.BattleIndex} [{modeTag}] {sideResult} " +
                 $"CmdWP={cmdWp:P1} ({record.CommanderSurviving.Total}/{record.CommanderTroopsSent.Total}) " +
                 $"FistWP={fistWp:P1} ({record.FistSurviving.Total}/{record.FistTroopsSent.Total}) " +
                 $"Controller={campaign.CurrentController}");
+        }
 
-            return true;
+        private static ArmyComposition ScaleSurvivors(ArmyComposition sent, float surviveRate)
+        {
+            surviveRate = Mathf.Clamp01(surviveRate);
+            int inf = SurviveCount(sent.Infantry, surviveRate);
+            int cav = SurviveCount(sent.Cavalry, surviveRate);
+            int arch = SurviveCount(sent.Archers, surviveRate);
+            return new ArmyComposition(inf, cav, arch);
+        }
+
+        private static int SurviveCount(int sent, float surviveRate)
+        {
+            if (sent <= 0)
+                return 0;
+            return Mathf.Clamp(Mathf.RoundToInt(sent * surviveRate), 0, sent);
         }
     }
 }

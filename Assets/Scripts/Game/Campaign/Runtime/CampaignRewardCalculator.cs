@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace Game.Campaign
 {
     /// <summary>
@@ -64,7 +66,16 @@ namespace Game.Campaign
 
             int wins = CountBattleWins(campaign);
             int losses = CountBattleLosses(campaign);
-            // draws intentionally unused — 0 adjustment
+            return EstimateSilver(wins, losses, settings);
+        }
+
+        public static int EstimateSilver(int wins, int losses, CampaignSettings settings)
+        {
+            if (settings == null)
+                return 0;
+
+            wins = Mathf.Max(0, wins);
+            losses = Mathf.Max(0, losses);
             return settings.BaseSilverPayment
                    + wins * settings.SilverPerBattleWin
                    + losses * settings.SilverPerBattleLoss;

@@ -104,6 +104,51 @@ namespace Game.General
                 _pathfinder.SetBiomeMapData(_biomeMapData);
         }
 
+        public GeneralStrategyAdvice BuildStrategyAdvice(CampaignModel campaign = null)
+        {
+            ResolveRefs();
+            campaign ??= _campaign != null ? _campaign.ActiveCampaign : null;
+
+            var advice = new GeneralStrategyAdvice
+            {
+                GeneralMessage = "Choose a campaign strategy. Prefer brigades that fit the territory."
+            };
+
+            if (campaign == null)
+            {
+                advice.GeneralMessage = "No campaign offer is available.";
+                advice.BodyLines.Add("No active campaign offer.");
+                return advice;
+            }
+
+            CampaignSettings settings = _campaign != null ? _campaign.Settings : null;
+            BiomeType biome = CampaignTerritoryLabel.ResolveBiome(campaign.TerritoryIndex, _biomeMapData);
+            advice.Biome = biome;
+            advice.BattleSimMode = campaign.BattleSimMode;
+
+            var armyRegistry = FindFirstObjectByType<Game.Army.ColonyArmyRegistry>();
+            Game.Battle.BattleSettings battleSettings = _campaign != null ? _campaign.BattleSettings : null;
+            List<Game.Campaign.StrategyOption> options = Game.Campaign.CampaignStrategyLogic.GenerateOptions(
+                campaign,
+                _roster,
+                armyRegistry,
+                settings,
+                campaign.OwnerCommanderId,
+                battleSettings);
+
+            advice.Options.Clear();
+            for (int i = 0; i < options.Count; i++)
+            {
+                if (options[i] != null)
+                    advice.Options.Add(options[i]);
+            }
+
+            advice.BodyLines.Add($"Territory biome: {biome}");
+            advice.BodyLines.Add($"Battle mode: {advice.BattleSimMode}");
+            advice.BodyLines.Add($"Options: {advice.Options.Count}");
+            return advice;
+        }
+
         public GeneralBriefingAdvice BuildCampaignBriefing(CampaignModel campaign = null)
         {
             ResolveRefs();

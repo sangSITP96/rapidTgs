@@ -43,9 +43,24 @@ namespace Game.Battle
                 settings.MixedThresholdPolicy);
 
             if (mode == BattleResolveMode.SmallWinProbability)
-                return ResolveSmall(seed, alpha, attacker, defender, defenderAdvantage, settings.NumericalSuperiorityStrength);
+            {
+                return ResolveSmall(
+                    seed,
+                    alpha,
+                    attacker,
+                    defender,
+                    defenderAdvantage,
+                    settings.NumericalSuperiorityStrength);
+            }
 
-            return ResolveLarge(seed, alpha, attacker, defender, defenderAdvantage, settings.NumericalSuperiorityStrength, rng);
+            return ResolveLarge(
+                seed,
+                alpha,
+                attacker,
+                defender,
+                defenderAdvantage,
+                settings.NumericalSuperiorityStrength,
+                rng);
         }
 
         private static BattleResult ResolveSmall(

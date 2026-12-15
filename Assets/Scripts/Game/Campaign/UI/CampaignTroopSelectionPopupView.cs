@@ -37,7 +37,10 @@ namespace Game.Campaign.UI
             DisableDecorativeRaycasts();
         }
 
-        public void Show(IReadOnlyList<TroopUnit> availableUnits, string generalAdvice = null)
+        public void Show(
+            IReadOnlyList<TroopUnit> availableUnits,
+            string generalAdvice = null,
+            bool preselectAll = false)
         {
             GeneralPanelTextScale.ApplyOnce(this, ref _fontsScaled);
             DisableDecorativeRaycasts();
@@ -71,6 +74,8 @@ namespace Game.Campaign.UI
                     row.gameObject.SetActive(true);
                     ScaleRowFonts(row);
                     row.Bind(availableUnits[i]);
+                    if (preselectAll)
+                        row.SetSelected(true);
                     row.SelectionChanged += RefreshSelectedTotal;
                     _rows.Add(row);
                 }

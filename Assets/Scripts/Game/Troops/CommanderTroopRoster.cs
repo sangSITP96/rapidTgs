@@ -75,6 +75,11 @@ namespace Game.Troops
             return _deployed.Add(unit);
         }
 
+        public bool IsDeployed(TroopUnit unit)
+        {
+            return unit != null && _deployed.Contains(unit);
+        }
+
         public void ResetDeployedForTesting()
         {
             _deployed.Clear();
@@ -105,15 +110,20 @@ namespace Game.Troops
 
         public void EnsureSeededIfEmpty()
         {
-            if (_restoredFromSave || _seeded)
-                return;
-
             if (_allUnits.Count > 0)
             {
                 _seeded = true;
                 return;
             }
 
+            // Legitimate empty army after a successful load — do not invent demo troops.
+            if (_restoredFromSave)
+            {
+                _seeded = true;
+                return;
+            }
+
+            // Demo/testing only: seed placeholder units when roster was never loaded.
             SeedDefaultUnits();
         }
 

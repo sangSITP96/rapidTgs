@@ -82,6 +82,8 @@ namespace Game.Campaign.DebugTools
                 "Large Battle Alpha only. Support Silver = TEMPORARY Owner-only payout assumption.",
                 _labelStyle);
             GUILayout.Space(6f);
+            DrawBattleSimModeSection();
+            GUILayout.Space(6f);
 
             DrawCreateSection();
             GUILayout.Space(6f);
@@ -98,6 +100,36 @@ namespace Game.Campaign.DebugTools
 
             GUILayout.EndScrollView();
             GUILayout.EndArea();
+        }
+
+        private void DrawBattleSimModeSection()
+        {
+            GUILayout.Label("Phase 21 — Battle Sim Mode", _titleStyle);
+            CampaignSettings settings = _service != null ? _service.Settings : null;
+            if (settings == null)
+            {
+                GUILayout.Label("CampaignSettings missing.", _labelStyle);
+                return;
+            }
+
+            Campaign active = _service != null ? _service.ActiveCampaign : null;
+            if (active != null)
+                GUILayout.Label($"Active Campaign Mode (locked): {active.BattleSimMode}", _labelStyle);
+            GUILayout.Label($"Next Offer default: {settings.BattleSimMode}", _labelStyle);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("RPS"))
+            {
+                settings.SetBattleSimModeForTesting(CampaignBattleSimMode.Rps);
+                _lastMessage = "Next Campaign default Mode = Rps (active Campaign unchanged)";
+            }
+
+            if (GUILayout.Button("Generic"))
+            {
+                settings.SetBattleSimModeForTesting(CampaignBattleSimMode.Generic);
+                _lastMessage = "Next Campaign default Mode = Generic (active Campaign unchanged)";
+            }
+
+            GUILayout.EndHorizontal();
         }
 
         private void DrawCreateSection()

@@ -8,12 +8,43 @@ using UnityEngine.UI;
 
 namespace Game.Campaign.Editor
 {
-    /// <summary>
-    /// Builds simple placeholder Campaign UI prefabs (Unity UI + TextMeshPro).
-    /// </summary>
     public static class CampaignUiPrefabBuilder
     {
         private const string PrefabFolder = "Assets/Scripts/Game/Campaign/Prefabs";
+        private const string StrategyPopupPath = PrefabFolder + "/CampaignStrategyPopup.prefab";
+        private const string StrategyRowPath = PrefabFolder + "/CampaignStrategyRow.prefab";
+
+        [UnityEditor.Callbacks.DidReloadScripts]
+        private static void AutoBuildMissingStrategyPrefabs()
+        {
+            EditorApplication.delayCall += () =>
+            {
+                if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling)
+                    return;
+
+                GameObject rowAsset = AssetDatabase.LoadAssetAtPath<GameObject>(StrategyRowPath);
+                GameObject popupAsset = AssetDatabase.LoadAssetAtPath<GameObject>(StrategyPopupPath);
+                bool rowOk = false;
+                if (rowAsset != null)
+                {
+                    var rowView = rowAsset.GetComponent<CampaignStrategyRowView>();
+                    rowOk = rowView != null && rowView.HasDavidChartLayout;
+                }
+
+                if (popupAsset != null && rowOk)
+                    return;
+
+                Debug.Log("[Campaign] Strategy UI prefabs missing/outdated — building…");
+                try
+                {
+                    BuildStrategyUiPrefabs();
+                }
+                catch (System.Exception ex)
+                {
+                    Debug.LogError("[Campaign] Failed to build Strategy UI prefabs: " + ex);
+                }
+            };
+        }
 
         [MenuItem("Tools/Campaign/Build Placeholder UI Prefabs")]
         public static void BuildAllPrefabs()
@@ -23,6 +54,8 @@ namespace Game.Campaign.Editor
             BuildOfferPopup();
             BuildTroopRow();
             BuildTroopSelectionPopup();
+            BuildStrategyRow();
+            BuildStrategyPopup();
             BuildActivePanel();
             BuildResultPopup();
             BuildTestControls();
@@ -31,6 +64,21 @@ namespace Game.Campaign.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log($"[Campaign] Placeholder UI prefabs built under {PrefabFolder}");
+        }
+
+        [MenuItem("Tools/Campaign/Build Strategy UI Prefabs")]
+        public static void BuildStrategyUiPrefabs()
+        {
+            EnsureFolder(PrefabFolder);
+            BuildStrategyRow();
+            BuildStrategyPopup();
+            EnsureHudRootHasStrategyPopup();
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log(
+                $"[Campaign] Strategy UI prefabs ready under {PrefabFolder} " +
+                "(CampaignStrategyRow.prefab, CampaignStrategyPopup.prefab).");
         }
 
         [MenuItem("Tools/Campaign/Create Campaign UI In Active Scene")]
@@ -93,14 +141,12 @@ namespace Game.Campaign.Editor
                 flowSo.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            // Disable OnGUI debug as primary UX if present.
             var onGui = Object.FindFirstObjectByType<Game.Campaign.DebugTools.CampaignDebugController>();
             if (onGui != null)
                 onGui.ShowOverlay = false;
 
             Selection.activeGameObject = instance;
 
-            // Bake General panels into Campaign HUD prefab + scene.
             Game.General.Editor.GeneralUiPrefabBuilder.WireIntoActiveScene();
             Debug.Log(
                 "[Campaign] Scene wired with Phase 18 General: Briefing → Troops → Route Advice → March → Monitoring.");
@@ -235,7 +281,6 @@ namespace Game.Campaign.Editor
             advice.color = new Color(0.85f, 0.9f, 0.75f, 1f);
             advice.raycastTarget = false;
 
-            // Scrollable list — hired units push roster past the fixed viewport.
             var scrollGo = new GameObject("TroopListScroll", typeof(RectTransform), typeof(Image), typeof(ScrollRect));
             scrollGo.transform.SetParent(root.transform, false);
             var scrollRt = scrollGo.GetComponent<RectTransform>();
@@ -311,11 +356,103 @@ namespace Game.Campaign.Editor
             SavePrefab(root, "CampaignTroopSelectionPopup.prefab");
         }
 
+        private static void BuildStrategyRow()
+        {
+            CampaignStrategyRowView row = CampaignStrategyUiFactory.CreateRowPrefabTemplate();
+            row.gameObject.SetActive(true);
+            SavePrefab(row.gameObject, "CampaignStrategyRow.prefab");
+        }
+
+        private static void BuildStrategyPopup()
+        {
+            var temp = new GameObject("TempStrategyParent");
+            CampaignStrategyPopupView view = CampaignStrategyUiFactory.CreateRuntime(temp.transform);
+            view.gameObject.SetActive(true);
+
+            GameObject rowPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                $"{PrefabFolder}/CampaignStrategyRow.prefab");
+            if (rowPrefab != null)
+            {
+                var so = new SerializedObject(view);
+                so.FindProperty("_rowPrefab").objectReferenceValue =
+                    rowPrefab.GetComponent<CampaignStrategyRowView>();
+                so.ApplyModifiedPropertiesWithoutUndo();
+
+                CampaignStrategyRowView[] embedded =
+                    view.GetComponentsInChildren<CampaignStrategyRowView>(true);
+                for (int i = 0; i < embedded.Length; i++)
+                {
+                    if (embedded[i] != null && embedded[i].gameObject != view.gameObject)
+                        Object.DestroyImmediate(embedded[i].gameObject);
+                }
+            }
+
+            view.transform.SetParent(null, false);
+            Object.DestroyImmediate(temp);
+            SavePrefab(view.gameObject, "CampaignStrategyPopup.prefab");
+        }
+
+        private static void EnsureHudRootHasStrategyPopup()
+        {
+            string hudPath = $"{PrefabFolder}/CampaignHudRoot.prefab";
+            GameObject hudPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(hudPath);
+            if (hudPrefab == null)
+            {
+                BuildHudRoot();
+                return;
+            }
+
+            string strategyPath = $"{PrefabFolder}/CampaignStrategyPopup.prefab";
+            GameObject strategyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(strategyPath);
+            if (strategyPrefab == null)
+            {
+                Debug.LogError("[Campaign] CampaignStrategyPopup.prefab missing after build.");
+                return;
+            }
+
+            GameObject hudRoot = PrefabUtility.LoadPrefabContents(hudPath);
+            try
+            {
+                CampaignFlowController flow = hudRoot.GetComponent<CampaignFlowController>();
+                CampaignStrategyPopupView existing =
+                    hudRoot.GetComponentInChildren<CampaignStrategyPopupView>(true);
+
+                if (existing != null && !existing.HasModernRowLayout)
+                {
+                    Object.DestroyImmediate(existing.gameObject);
+                    existing = null;
+                }
+
+                if (existing == null)
+                {
+                    GameObject instance =
+                        (GameObject)PrefabUtility.InstantiatePrefab(strategyPrefab, hudRoot.transform);
+                    CenterPopup(instance);
+                    instance.SetActive(false);
+                    existing = instance.GetComponent<CampaignStrategyPopupView>();
+                }
+
+                if (flow != null)
+                {
+                    Assign(flow, "_strategyPopup", existing);
+                    Assign(
+                        flow,
+                        "_strategyPopupPrefab",
+                        strategyPrefab.GetComponent<CampaignStrategyPopupView>());
+                }
+
+                PrefabUtility.SaveAsPrefabAsset(hudRoot, hudPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(hudRoot);
+            }
+        }
+
         private static void BuildActivePanel()
         {
             var root = CreatePanelRoot("CampaignActivePanel", new Vector2(320, 360));
             var view = root.AddComponent<CampaignActivePanelView>();
-            // Dock top-left for compact HUD
             var rt = root.GetComponent<RectTransform>();
             rt.anchorMin = new Vector2(0f, 1f);
             rt.anchorMax = new Vector2(0f, 1f);
@@ -428,24 +565,34 @@ namespace Game.Campaign.Editor
 
             GameObject offer = InstantiatePrefabChild(canvasGo.transform, "CampaignOfferPopup.prefab");
             GameObject select = InstantiatePrefabChild(canvasGo.transform, "CampaignTroopSelectionPopup.prefab");
+            GameObject strategy = InstantiatePrefabChild(canvasGo.transform, "CampaignStrategyPopup.prefab");
             GameObject active = InstantiatePrefabChild(canvasGo.transform, "CampaignActivePanel.prefab");
             GameObject result = InstantiatePrefabChild(canvasGo.transform, "CampaignResultPopup.prefab");
             GameObject test = InstantiatePrefabChild(canvasGo.transform, "CampaignTestControls.prefab");
 
-            // Center popups
             CenterPopup(offer);
             CenterPopup(select);
+            CenterPopup(strategy);
             CenterPopup(result);
 
             Assign(flow, "_offerPopup", offer != null ? offer.GetComponent<CampaignOfferPopupView>() : null);
             Assign(flow, "_troopSelectionPopup", select != null ? select.GetComponent<CampaignTroopSelectionPopupView>() : null);
+            Assign(flow, "_strategyPopup", strategy != null ? strategy.GetComponent<CampaignStrategyPopupView>() : null);
+            GameObject strategyPrefabAsset = AssetDatabase.LoadAssetAtPath<GameObject>(
+                $"{PrefabFolder}/CampaignStrategyPopup.prefab");
+            Assign(
+                flow,
+                "_strategyPopupPrefab",
+                strategyPrefabAsset != null
+                    ? strategyPrefabAsset.GetComponent<CampaignStrategyPopupView>()
+                    : null);
             Assign(flow, "_activePanel", active != null ? active.GetComponent<CampaignActivePanelView>() : null);
             Assign(flow, "_resultPopup", result != null ? result.GetComponent<CampaignResultPopupView>() : null);
             Assign(flow, "_testControls", test != null ? test.GetComponent<CampaignTestControlsView>() : null);
 
-            // Start hidden
             if (offer != null) offer.SetActive(false);
             if (select != null) select.SetActive(false);
+            if (strategy != null) strategy.SetActive(false);
             if (active != null) active.SetActive(false);
             if (result != null) result.SetActive(false);
 

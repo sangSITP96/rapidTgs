@@ -1,5 +1,4 @@
-using System.Collections.Generic;
-using System.Text;
+﻿using System.Collections.Generic;
 using Game.Core.WorldTime;
 using Game.General;
 using Game.General.UI;
@@ -16,9 +15,10 @@ namespace Game.Campaign.UI
     /// Armed from Develop Mode → Campaign Debug.
     /// Closing Develop Mode hides Test Controls but keeps map offers armed
     /// so the player can tap the Colony Map (Develop Mode UI otherwise blocks the map).
+    /// Partials: CampaignFlowStrategyUi, CampaignFlowMarchUi, CampaignFlowTestControls.
     /// </summary>
     [DefaultExecutionOrder(20)]
-    public sealed class CampaignFlowController : MonoBehaviour
+    public sealed partial class CampaignFlowController : MonoBehaviour
     {
         [SerializeField] private CampaignService _service;
         [SerializeField] private CommanderTroopRoster _roster;
@@ -32,12 +32,15 @@ namespace Game.Campaign.UI
         [Header("Main UX")]
         [SerializeField] private CampaignOfferPopupView _offerPopup;
         [SerializeField] private GeneralBriefingView _generalBriefing;
+        [SerializeField] private CampaignStrategyPopupView _strategyPopup;
+        [SerializeField] private CampaignStrategyPopupView _strategyPopupPrefab;
         [SerializeField] private CampaignTroopSelectionPopupView _troopSelectionPopup;
         [SerializeField] private GeneralRouteAdviceView _generalRouteAdvice;
         [SerializeField] private GeneralMonitoringView _generalMonitoring;
         [SerializeField] private CampaignActivePanelView _activePanel;
         [SerializeField] private CampaignResultPopupView _resultPopup;
         [SerializeField] private Sprite _generalPortrait;
+        [SerializeField] private bool _useStrategySelection = true;
 
         [Header("Test only")]
         [SerializeField] private CampaignTestControlsView _testControls;
@@ -46,12 +49,12 @@ namespace Game.Campaign.UI
         [SerializeField] private bool _testingArmed;
 
         [Header("General Briefing")]
-        [Tooltip("When true and GeneralBriefingView is assigned, Offer uses General briefing instead of legacy offer popup.")]
         [SerializeField] private bool _useGeneralBriefing = true;
 
         private List<TroopUnit> _pendingSelectedUnits = new List<TroopUnit>();
         private NavigationRoute _pendingApprovedRoute;
         private float _monitoringRefreshTimer;
+        private StrategyOption _pendingStrategy;
 
         /// <summary>Map offers + Campaign popups + Test Controls are live.</summary>
         public bool IsTestingArmed => _testingArmed;
@@ -73,15 +76,9 @@ namespace Game.Campaign.UI
                 SubscribeService(true);
         }
 
-        private void OnDisable()
-        {
-            SubscribeService(false);
-        }
+        private void OnDisable() => SubscribeService(false);
 
-        private void OnDestroy()
-        {
-            WireUi(false);
-        }
+        private void OnDestroy() => WireUi(false);
 
         /// <summary>
         /// Arms/disarms Campaign map offers + flow UI.
@@ -141,21 +138,19 @@ namespace Game.Campaign.UI
                 return;
             }
 
-            if (campaign.LifecycleState == CampaignLifecycleState.Offered &&
-                campaign.OwnerResponse == CampaignResponse.Accepted)
-            {
-                RefreshActivePanel(campaign);
-                RefreshMonitoringIfTraveling();
-            }
-            else if (campaign.LifecycleState == CampaignLifecycleState.Active)
-            {
-                RefreshActivePanel(campaign);
-                RefreshMonitoringIfTraveling();
-            }
-            else
+            bool track =
+                campaign.LifecycleState == CampaignLifecycleState.Active ||
+                (campaign.LifecycleState == CampaignLifecycleState.Offered &&
+                 campaign.OwnerResponse == CampaignResponse.Accepted);
+
+            if (!track)
             {
                 _generalMonitoring?.Hide();
+                return;
             }
+
+            RefreshActivePanel(campaign);
+            RefreshMonitoringIfTraveling();
         }
 
         private void RefreshMonitoringIfTraveling()
@@ -256,6 +251,7 @@ namespace Game.Campaign.UI
         {
             _offerPopup?.Hide();
             _generalBriefing?.Hide();
+            HideStrategyUi();
             _troopSelectionPopup?.Hide();
             _generalRouteAdvice?.Hide();
             _generalMonitoring?.Hide();
@@ -293,6 +289,16 @@ namespace Game.Campaign.UI
 
         private void WireUi(bool bind)
         {
+            WireOfferAcceptDecline(bind);
+            EnsureStrategyView();
+            WireStrategyUi(bind);
+            WireTroopAndRouteUi(bind);
+            WireMonitoringAndResults(bind);
+            WireTestControls(bind);
+        }
+
+        private void WireOfferAcceptDecline(bool bind)
+        {
             if (_offerPopup != null)
             {
                 if (bind)
@@ -307,20 +313,40 @@ namespace Game.Campaign.UI
                 }
             }
 
-            if (_generalBriefing != null)
-            {
-                if (bind)
-                {
-                    _generalBriefing.AcceptClicked += OnAccept;
-                    _generalBriefing.DeclineClicked += OnDecline;
-                }
-                else
-                {
-                    _generalBriefing.AcceptClicked -= OnAccept;
-                    _generalBriefing.DeclineClicked -= OnDecline;
-                }
-            }
+            if (_generalBriefing == null)
+                return;
 
+            if (bind)
+            {
+                _generalBriefing.AcceptClicked += OnAccept;
+                _generalBriefing.DeclineClicked += OnDecline;
+            }
+            else
+            {
+                _generalBriefing.AcceptClicked -= OnAccept;
+                _generalBriefing.DeclineClicked -= OnDecline;
+            }
+        }
+
+        private void WireStrategyUi(bool bind)
+        {
+            if (_strategyPopup == null)
+                return;
+
+            if (bind)
+            {
+                _strategyPopup.StrategySelected += OnStrategySelected;
+                _strategyPopup.BackClicked += OnStrategyBack;
+            }
+            else
+            {
+                _strategyPopup.StrategySelected -= OnStrategySelected;
+                _strategyPopup.BackClicked -= OnStrategyBack;
+            }
+        }
+
+        private void WireTroopAndRouteUi(bool bind)
+        {
             if (_troopSelectionPopup != null)
             {
                 if (bind)
@@ -335,20 +361,23 @@ namespace Game.Campaign.UI
                 }
             }
 
-            if (_generalRouteAdvice != null)
-            {
-                if (bind)
-                {
-                    _generalRouteAdvice.BackClicked += OnRouteBack;
-                    _generalRouteAdvice.ApproveMarchClicked += OnApproveMarch;
-                }
-                else
-                {
-                    _generalRouteAdvice.BackClicked -= OnRouteBack;
-                    _generalRouteAdvice.ApproveMarchClicked -= OnApproveMarch;
-                }
-            }
+            if (_generalRouteAdvice == null)
+                return;
 
+            if (bind)
+            {
+                _generalRouteAdvice.BackClicked += OnRouteBack;
+                _generalRouteAdvice.ApproveMarchClicked += OnApproveMarch;
+            }
+            else
+            {
+                _generalRouteAdvice.BackClicked -= OnRouteBack;
+                _generalRouteAdvice.ApproveMarchClicked -= OnApproveMarch;
+            }
+        }
+
+        private void WireMonitoringAndResults(bool bind)
+        {
             if (_generalMonitoring != null)
             {
                 if (bind)
@@ -363,33 +392,13 @@ namespace Game.Campaign.UI
                 }
             }
 
-            if (_resultPopup != null)
-            {
-                if (bind)
-                    _resultPopup.OkClicked += OnResultOk;
-                else
-                    _resultPopup.OkClicked -= OnResultOk;
-            }
+            if (_resultPopup == null)
+                return;
 
-            if (_testControls != null)
-            {
-                if (bind)
-                {
-                    _testControls.AddReinforcementClicked += OnAddReinforcement;
-                    _testControls.ForceBattleClicked += OnForceBattle;
-                    _testControls.Advance2hClicked += OnAdvance2h;
-                    _testControls.Advance6hClicked += OnAdvance6h;
-                    _testControls.CompleteNowClicked += OnCompleteNow;
-                }
-                else
-                {
-                    _testControls.AddReinforcementClicked -= OnAddReinforcement;
-                    _testControls.ForceBattleClicked -= OnForceBattle;
-                    _testControls.Advance2hClicked -= OnAdvance2h;
-                    _testControls.Advance6hClicked -= OnAdvance6h;
-                    _testControls.CompleteNowClicked -= OnCompleteNow;
-                }
-            }
+            if (bind)
+                _resultPopup.OkClicked += OnResultOk;
+            else
+                _resultPopup.OkClicked -= OnResultOk;
         }
 
         private void OnCampaignOffered(Campaign campaign)
@@ -397,14 +406,13 @@ namespace Game.Campaign.UI
             if (!_testingArmed || campaign == null)
                 return;
 
-            // Clear stale Active panel from the previous Campaign (old Last Battle / Silver).
             _activePanel?.Hide();
+            HideStrategyUi();
             _troopSelectionPopup?.Hide();
             _generalRouteAdvice?.Hide();
             _generalMonitoring?.Hide();
             _resultPopup?.Hide();
-            _pendingSelectedUnits.Clear();
-            _pendingApprovedRoute = null;
+            ClearPendingFlowState(clearStrategyOnCampaign: true, campaign);
             ClearRoutePreviewVisuals();
             _service?.ClearPendingMarchRoute();
 
@@ -443,7 +451,10 @@ namespace Game.Campaign.UI
 
             _offerPopup?.Hide();
             _generalBriefing?.Hide();
-            ShowTroopSelection();
+            if (_useStrategySelection)
+                ShowStrategySelection();
+            else
+                ShowTroopSelection();
         }
 
         private void OnDecline()
@@ -456,10 +467,10 @@ namespace Game.Campaign.UI
             ClearRoutePreviewVisuals();
             _offerPopup?.Hide();
             _generalBriefing?.Hide();
+            HideStrategyUi();
             _troopSelectionPopup?.Hide();
             _generalRouteAdvice?.Hide();
-            _pendingSelectedUnits.Clear();
-            _pendingApprovedRoute = null;
+            ClearPendingFlowState(clearStrategyOnCampaign: true, _service?.ActiveCampaign);
         }
 
         private void OnCampaignAccepted(Campaign campaign)
@@ -473,236 +484,13 @@ namespace Game.Campaign.UI
 
             _offerPopup?.Hide();
             _generalBriefing?.Hide();
+            HideStrategyUi();
             _troopSelectionPopup?.Hide();
             _generalRouteAdvice?.Hide();
             _generalMonitoring?.Hide();
             _activePanel?.Hide();
             ClearRoutePreviewVisuals();
-            _pendingSelectedUnits.Clear();
-            _pendingApprovedRoute = null;
-        }
-
-        private void ShowTroopSelection()
-        {
-            if (!_testingArmed || _troopSelectionPopup == null)
-                return;
-
-            IReadOnlyList<TroopUnit> available = _roster != null
-                ? _roster.GetAvailableUnits()
-                : System.Array.Empty<TroopUnit>();
-
-            string adviceText = null;
-            if (_generalAdvisor != null)
-            {
-                GeneralTroopAdvice troopAdvice = _generalAdvisor.BuildTroopAdvice(_service != null ? _service.ActiveCampaign : null);
-                adviceText = FormatTroopAdvice(troopAdvice);
-            }
-
-            _troopSelectionPopup.Show(available, adviceText);
-        }
-
-        private static string FormatTroopAdvice(GeneralTroopAdvice advice)
-        {
-            if (advice == null)
-                return null;
-
-            var sb = new StringBuilder();
-            sb.Append("THE GENERAL\n");
-            sb.Append(advice.GeneralMessage);
-            if (advice.AvailableUnits != null && advice.AvailableUnits.Count > 0)
-            {
-                sb.Append("\n\nAvailable:");
-                for (int i = 0; i < advice.AvailableUnits.Count; i++)
-                {
-                    AvailableTroopUnitSummary u = advice.AvailableUnits[i];
-                    sb.Append("\n• ").Append(u.Name)
-                        .Append(" — I:").Append(u.Composition.Infantry)
-                        .Append(" C:").Append(u.Composition.Cavalry)
-                        .Append(" A:").Append(u.Composition.Archers);
-                }
-            }
-
-            if (!string.IsNullOrEmpty(advice.TroopConditionNote))
-                sb.Append("\n\n").Append(advice.TroopConditionNote);
-            if (!string.IsNullOrEmpty(advice.UncertaintyNote))
-                sb.Append("\n").Append(advice.UncertaintyNote);
-            return sb.ToString();
-        }
-
-        private void OnTroopBack()
-        {
-            if (!_testingArmed)
-                return;
-
-            _troopSelectionPopup?.Hide();
-            _generalRouteAdvice?.Hide();
-            ClearRoutePreviewVisuals();
-            _service?.ClearPendingMarchRoute();
-            _pendingSelectedUnits.Clear();
-            _pendingApprovedRoute = null;
-
-            Campaign campaign = _service != null ? _service.ActiveCampaign : null;
-            if (campaign == null)
-                return;
-
-            if (_useGeneralBriefing && _generalBriefing != null && _generalAdvisor != null)
-            {
-                GeneralBriefingAdvice advice = _generalAdvisor.BuildCampaignBriefing(campaign);
-                _generalBriefing.Show("CAMPAIGN SELECTION", advice, _generalPortrait);
-                return;
-            }
-
-            if (_offerPopup != null)
-            {
-                string label = CampaignTerritoryLabel.GetDisplayName(campaign.TerritoryIndex, _biomeMapData);
-                _offerPopup.Show(label, CampaignTerritoryLabel.GetObjectivePlaceholder());
-            }
-        }
-
-        private void OnReviewRoute()
-        {
-            if (!_testingArmed || _service == null || _troopSelectionPopup == null)
-                return;
-
-            List<TroopUnit> selected = _troopSelectionPopup.GetSelectedUnits();
-            if (selected.Count == 0)
-                return;
-
-            _pendingSelectedUnits = selected;
-            _pendingApprovedRoute = null;
-
-            EnsurePathfinderBiomeData();
-
-            if (!_service.TryPreviewOwnerMarchRoute(out NavigationRoute route, out string error))
-            {
-                if (!string.IsNullOrEmpty(error))
-                    Debug.LogWarning($"[Campaign] Route preview failed: {error}");
-
-                GeneralRouteAdvice failed = _generalAdvisor != null
-                    ? _generalAdvisor.BuildRouteAdvice(route, GetDestinationOrDefault())
-                    : new GeneralRouteAdvice
-                    {
-                        IsValid = false,
-                        FailureReason = error,
-                        GeneralMessage = string.Empty,
-                        BodyLines = { "Distance: unavailable", "Weather: Clear" }
-                    };
-
-                _troopSelectionPopup.Hide();
-                _navigation?.ShowRoutePreview(route);
-                if (_generalRouteAdvice != null)
-                    _generalRouteAdvice.Show("ROUTE APPROVAL", failed, _generalPortrait);
-                return;
-            }
-
-            Vector3 destination = route.Destination;
-            GeneralRouteAdvice advice = _generalAdvisor != null
-                ? _generalAdvisor.BuildRouteAdvice(route, destination)
-                : new GeneralRouteAdvice
-                {
-                    IsValid = true,
-                    Route = route,
-                    ApproximateDistance = route.ApproximateDistance,
-                    GeneralMessage = "Route ready for your approval.",
-                    BodyLines =
-                    {
-                        $"Distance ≈ {route.ApproximateDistance:0.00}"
-                    }
-                };
-
-            _pendingApprovedRoute = route;
-            _troopSelectionPopup.Hide();
-            _navigation?.ShowRoutePreview(route);
-            if (_generalRouteAdvice != null)
-            {
-                _generalRouteAdvice.Show("ROUTE APPROVAL", advice, _generalPortrait);
-            }
-            else
-            {
-                // Fallback without route UI: do not auto-march — require view.
-                Debug.LogWarning("[Campaign] GeneralRouteAdviceView missing — cannot approve march.");
-            }
-        }
-
-        private Vector3 GetDestinationOrDefault()
-        {
-            if (_service != null && _service.TryGetCampaignDestination(out Vector3 dest))
-                return dest;
-            return Vector3.zero;
-        }
-
-        private void OnRouteBack()
-        {
-            if (!_testingArmed)
-                return;
-
-            _generalRouteAdvice?.Hide();
-            ClearRoutePreviewVisuals();
-            _service?.ClearPendingMarchRoute();
-            _pendingApprovedRoute = null;
-            ShowTroopSelection();
-
-            // Re-select is cleared when popup rebuilds — Commander must select again.
-            _pendingSelectedUnits.Clear();
-        }
-
-        private void OnApproveMarch()
-        {
-            if (!_testingArmed || _service == null)
-                return;
-
-            if (_pendingSelectedUnits == null || _pendingSelectedUnits.Count == 0)
-            {
-                Debug.LogWarning("[Campaign] Approve March ignored — no selected units.");
-                return;
-            }
-
-            NavigationRoute approved = _pendingApprovedRoute;
-            if (approved == null || !approved.IsValid)
-                approved = _service.PendingMarchRoute;
-
-            if (approved == null || !approved.IsValid)
-            {
-                Debug.LogWarning("[Campaign] Approve March ignored — no valid approved route.");
-                return;
-            }
-
-            if (!_service.MarchSelectedOwnerUnits(_pendingSelectedUnits, approved))
-                return;
-
-            _generalRouteAdvice?.Hide();
-            ClearRoutePreviewVisuals();
-            _pendingSelectedUnits.Clear();
-            _pendingApprovedRoute = null;
-            _activePanel?.Show();
-            RefreshActivePanel(_service.ActiveCampaign);
-            _monitoringRefreshTimer = 0f;
-            RefreshMonitoringIfTraveling();
-        }
-
-        private void OnMonitoringRest()
-        {
-            if (!_testingArmed || _travel == null)
-                return;
-
-            _travel.StartRest();
-            _monitoringRefreshTimer = 0f;
-            RefreshMonitoringIfTraveling();
-        }
-
-        private void OnMonitoringResume()
-        {
-            if (!_testingArmed || _travel == null)
-                return;
-
-            _travel.ResumeMarch();
-            _monitoringRefreshTimer = 0f;
-            RefreshMonitoringIfTraveling();
-        }
-
-        private void ClearRoutePreviewVisuals()
-        {
-            _navigation?.ClearRoutePreview();
+            ClearPendingFlowState(clearStrategyOnCampaign: false, null);
         }
 
         private void OnCampaignActivated(Campaign campaign)
@@ -751,93 +539,13 @@ namespace Game.Campaign.UI
             _resultPopup?.Hide();
         }
 
-        private void OnAddReinforcement()
+        private void ClearPendingFlowState(bool clearStrategyOnCampaign, Campaign campaign)
         {
-            if (!_testingArmed)
-            {
-                Debug.LogWarning("[Campaign] Add Reinforcement ignored — Campaign Test not armed (Develop Mode → Campaign Debug).");
-                return;
-            }
-
-            ResolveRefs();
-            if (_service == null)
-            {
-                Debug.LogWarning("[Campaign] Add Reinforcement failed — CampaignService missing.");
-                return;
-            }
-
-            if (_roster == null)
-            {
-                Debug.LogWarning("[Campaign] Add Reinforcement failed — CommanderTroopRoster missing.");
-                return;
-            }
-
-            Campaign campaign = _service.ActiveCampaign;
-            if (campaign == null)
-            {
-                Debug.LogWarning("[Campaign] Add Reinforcement failed — no active Campaign. Offer → Accept → March first.");
-                return;
-            }
-
-            // Reinforcement is for an ongoing Campaign (Owner already InCamp / Active).
-            if (campaign.LifecycleState != CampaignLifecycleState.Active)
-            {
-                Debug.LogWarning(
-                    $"[Campaign] Add Reinforcement ignored — Campaign is {campaign.LifecycleState} " +
-                    "(wait until Active / At Camp).");
-                return;
-            }
-
-            const string supportId = "support-commander-b";
-            _service.SupportAccept(supportId);
-            TroopUnit unit = _roster.CreateReinforcementUnit(
-                "Support Platoon",
-                TroopUnitType.Platoon,
-                16, 8, 8);
-            var list = new List<TroopUnit> { unit };
-            bool ok = _service.MarchSelectedSupportUnits(supportId, list);
-            if (!ok)
-            {
-                Debug.LogWarning("[Campaign] Add Reinforcement failed — could not march/join Support unit.");
-                return;
-            }
-
-            Debug.Log(
-                $"[Campaign] Reinforcement added: {unit.Name} for {supportId}. " +
-                $"InCamp total={_service.CountCommanderSideInCampTroops()} " +
-                $"(Support={_service.CountSupportInCampTroops()}).");
-
-            _activePanel?.Show();
-            RefreshActivePanel(_service.ActiveCampaign);
-        }
-
-        private void OnForceBattle()
-        {
-            if (!_testingArmed)
-                return;
-            _service?.DebugForceResolveBattle();
-        }
-
-        private void OnAdvance2h() => AdvanceHours(2);
-
-        private void OnAdvance6h() => AdvanceHours(6);
-
-        private void AdvanceHours(int hours)
-        {
-            if (!_testingArmed)
-                return;
-            if (_worldTime == null)
-                _worldTime = FindFirstObjectByType<WorldTime>();
-            _worldTime?.Advance(hours * (double)WorldTime.SecondsPerHour);
-            _monitoringRefreshTimer = 0f;
-            RefreshMonitoringIfTraveling();
-        }
-
-        private void OnCompleteNow()
-        {
-            if (!_testingArmed)
-                return;
-            _service?.CompleteCampaign();
+            _pendingSelectedUnits.Clear();
+            _pendingApprovedRoute = null;
+            _pendingStrategy = null;
+            if (clearStrategyOnCampaign)
+                campaign?.ClearSelectedStrategy();
         }
 
         private void SubscribeService(bool bind)
@@ -845,7 +553,6 @@ namespace Game.Campaign.UI
             if (_service == null)
                 return;
 
-            // Avoid double-subscribe.
             _service.CampaignOffered -= OnCampaignOffered;
             _service.CampaignAccepted -= OnCampaignAccepted;
             _service.CampaignDeclined -= OnCampaignDeclined;
@@ -881,6 +588,25 @@ namespace Game.Campaign.UI
                 silver,
                 _service.CountCommanderSideMarchingTroops(),
                 _service.CountCommanderSideInCampTroops());
+        }
+
+        private void ShowOfferOrBriefing(Campaign campaign)
+        {
+            if (campaign == null)
+                return;
+
+            if (_useGeneralBriefing && _generalBriefing != null && _generalAdvisor != null)
+            {
+                GeneralBriefingAdvice advice = _generalAdvisor.BuildCampaignBriefing(campaign);
+                _generalBriefing.Show("CAMPAIGN SELECTION", advice, _generalPortrait);
+                return;
+            }
+
+            if (_offerPopup == null)
+                return;
+
+            string label = CampaignTerritoryLabel.GetDisplayName(campaign.TerritoryIndex, _biomeMapData);
+            _offerPopup.Show(label, CampaignTerritoryLabel.GetObjectivePlaceholder());
         }
     }
 }

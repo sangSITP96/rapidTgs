@@ -135,4 +135,14 @@ namespace Game.General
         public bool CanOfferResumeAction;
         public readonly List<string> BodyLines = new List<string>();
     }
+
+    [Serializable]
+    public sealed class GeneralStrategyAdvice
+    {
+        public string GeneralMessage;
+        public BiomeType Biome;
+        public Game.Campaign.CampaignBattleSimMode BattleSimMode;
+        public readonly List<Game.Campaign.StrategyOption> Options = new List<Game.Campaign.StrategyOption>();
+        public readonly List<string> BodyLines = new List<string>();
+    }
 }
