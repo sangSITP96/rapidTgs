@@ -3459,6 +3459,11 @@ MonoBehaviour:
     scheduleDayIndex: -1
     nextBattleIndex: 0
     rewardPaid: 0
+    selectedStrategyId: 
+    selectedStrategyIsPreferred: 0
+    hasSelectedStrategy: 0
+    selectedStrategyGenericPWin: 0.6
+    battleSimMode: 0
     recordedOwnerTerritoryWin: 0
 --- !u!114 &503868530
 MonoBehaviour:
@@ -17655,7 +17660,7 @@ MonoBehaviour:
   roster: {fileID: 503868528}
   currency: {fileID: 1158849371}
   persistence: {fileID: 503868533}
-  showGui: 1
+  showGui: 0
 --- !u!4 &2046077529
 Transform:
   m_ObjectHideFlags: 0
