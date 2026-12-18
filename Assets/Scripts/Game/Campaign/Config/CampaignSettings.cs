@@ -52,13 +52,22 @@ namespace Game.Campaign
         [Header("Projection")]
         [SerializeField, Range(0.05f, 0.95f)] private float rpsProjectedWinRate = 0.5f;
 
-        [Header("Generic Win Probability")]
-        [SerializeField, Range(0.05f, 0.95f)] private float genericPWinMin = 0.45f;
-        [SerializeField, Range(0.05f, 0.95f)] private float genericPWinMax = 0.75f;
-
-        [Header("Generic Battle Survivors")]
+        [Header("Generic Battle")]
+        [SerializeField, Range(0.05f, 0.95f)] private float genericBattleWinChance = 0.9f;
         [SerializeField, Range(0.05f, 1f)] private float genericWinnerSurviveRate = 0.85f;
         [SerializeField, Range(0f, 0.95f)] private float genericLoserSurviveRate = 0.45f;
+
+        [Header("Generic Narrative Projections")]
+        [SerializeField] private StrategyNarrativeProjectionEntry[] narrativeProjections =
+        {
+            new StrategyNarrativeProjectionEntry { projectedWinRate = 0.92f, authoredRSquared = 0.93f },
+            new StrategyNarrativeProjectionEntry { projectedWinRate = 0.90f, authoredRSquared = 0.90f },
+            new StrategyNarrativeProjectionEntry { projectedWinRate = 0.88f, authoredRSquared = 0.87f }
+        };
+
+        [Header("Prediction Accuracy")]
+        [SerializeField, Range(0.05f, 1f)] private float predictionAccuracyChance = 0.8f;
+        [SerializeField, Range(0.01f, 1f)] private float predictionTolerance = 0.1f;
 
         public int BattlesPerDay => battlesPerDay;
         public float BattleDurationGameHours => battleDurationGameHours;
@@ -82,12 +91,39 @@ namespace Game.Campaign
         public MockCommanderEntry[] MockCommanders => mockCommanders;
 
         public float RpsProjectedWinRate => rpsProjectedWinRate;
-        public float GenericPWinMin => genericPWinMin;
-        public float GenericPWinMax => genericPWinMax;
+        public float GenericBattleWinChance => genericBattleWinChance;
         public float GenericWinnerSurviveRate => genericWinnerSurviveRate;
         public float GenericLoserSurviveRate => genericLoserSurviveRate;
+        public StrategyNarrativeProjectionEntry[] NarrativeProjections => narrativeProjections;
+        public float PredictionAccuracyChance => predictionAccuracyChance;
+        public float PredictionTolerance => predictionTolerance;
 
         public void SetBattlesPerDayForTesting(int value) => battlesPerDay = Mathf.Max(1, value);
+
+        public StrategyNarrativeProjectionEntry GetNarrativeProjection(int optionIndex)
+        {
+            if (narrativeProjections == null || narrativeProjections.Length == 0)
+            {
+                return new StrategyNarrativeProjectionEntry
+                {
+                    projectedWinRate = genericBattleWinChance,
+                    authoredRSquared = 0.9f
+                };
+            }
+
+            int i = Mathf.Clamp(optionIndex, 0, narrativeProjections.Length - 1);
+            StrategyNarrativeProjectionEntry entry = narrativeProjections[i];
+            if (entry == null)
+            {
+                return new StrategyNarrativeProjectionEntry
+                {
+                    projectedWinRate = genericBattleWinChance,
+                    authoredRSquared = 0.9f
+                };
+            }
+
+            return entry;
+        }
 
 #if UNITY_EDITOR
         private void OnValidate()
@@ -97,13 +133,25 @@ namespace Game.Campaign
             campaignDurationGameHours = Mathf.Max(0.1f, campaignDurationGameHours);
             strategyOptionCount = Mathf.Clamp(strategyOptionCount, 1, 6);
 
-            genericPWinMin = Mathf.Clamp(genericPWinMin, 0.05f, 0.95f);
-            genericPWinMax = Mathf.Clamp(genericPWinMax, 0.05f, 0.95f);
-            if (genericPWinMax < genericPWinMin)
-                genericPWinMax = genericPWinMin;
+            genericBattleWinChance = Mathf.Clamp(genericBattleWinChance, 0.05f, 0.95f);
+            predictionAccuracyChance = Mathf.Clamp(predictionAccuracyChance, 0.05f, 1f);
+            predictionTolerance = Mathf.Clamp(predictionTolerance, 0.01f, 1f);
 
             if (genericLoserSurviveRate >= genericWinnerSurviveRate)
                 genericLoserSurviveRate = Mathf.Max(0f, genericWinnerSurviveRate - 0.05f);
+
+            if (narrativeProjections != null)
+            {
+                for (int i = 0; i < narrativeProjections.Length; i++)
+                {
+                    if (narrativeProjections[i] == null)
+                        continue;
+                    narrativeProjections[i].projectedWinRate =
+                        Mathf.Clamp(narrativeProjections[i].projectedWinRate, 0.05f, 0.95f);
+                    narrativeProjections[i].authoredRSquared =
+                        Mathf.Clamp01(narrativeProjections[i].authoredRSquared);
+                }
+            }
         }
 #endif
     }

@@ -147,7 +147,7 @@ namespace Game.Campaign
             record = null;
             error = null;
 
-            float pWin = Mathf.Clamp01(campaign.SelectedStrategyGenericPWin);
+            float pWin = Mathf.Clamp01(campaignSettings.GenericBattleWinChance);
             var rng = new System.Random(seed);
             bool commanderWins = rng.NextDouble() < pWin;
 
@@ -155,6 +155,11 @@ namespace Game.Campaign
             float loserRate = Mathf.Clamp01(campaignSettings.GenericLoserSurviveRate);
             if (loserRate >= winnerRate)
                 loserRate = Mathf.Max(0f, winnerRate - 0.05f);
+
+            // Foundation only: General predicts a win using current survive rates.
+            // Does not alter actual survivors and does not evaluate ±10% accuracy yet.
+            ArmyComposition predictedCmd = ScaleSurvivors(commanderForce, winnerRate);
+            ArmyComposition predictedFist = ScaleSurvivors(fistForce, loserRate);
 
             ArmyComposition cmdSurv = ScaleSurvivors(
                 commanderForce,
@@ -197,7 +202,10 @@ namespace Game.Campaign
                 cmdWp,
                 fistWp,
                 sideResult,
-                seed);
+                seed,
+                predictedCmd.Total,
+                predictedFist.Total,
+                CampaignBattleRecord.UnresolvedKronnectCellId);
 
             FinalizeBattle(
                 campaign,

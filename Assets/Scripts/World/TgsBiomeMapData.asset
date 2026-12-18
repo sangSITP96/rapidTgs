@@ -13,5 +13,55 @@ MonoBehaviour:
   m_Name: TgsBiomeMapData
   m_EditorClassIdentifier: 
   Seed: 1
-  TerritoryCount: 0
-  Entries: []
+  TerritoryCount: 25
+  Entries:
+  - TerritoryIndex: 0
+    Biome: 3
+  - TerritoryIndex: 1
+    Biome: 3
+  - TerritoryIndex: 2
+    Biome: 2
+  - TerritoryIndex: 3
+    Biome: 0
+  - TerritoryIndex: 4
+    Biome: 1
+  - TerritoryIndex: 5
+    Biome: 1
+  - TerritoryIndex: 6
+    Biome: 0
+  - TerritoryIndex: 7
+    Biome: 0
+  - TerritoryIndex: 8
+    Biome: 2
+  - TerritoryIndex: 9
+    Biome: 3
+  - TerritoryIndex: 10
+    Biome: 3
+  - TerritoryIndex: 11
+    Biome: 2
+  - TerritoryIndex: 12
+    Biome: 1
+  - TerritoryIndex: 13
+    Biome: 2
+  - TerritoryIndex: 14
+    Biome: 2
+  - TerritoryIndex: 15
+    Biome: 2
+  - TerritoryIndex: 16
+    Biome: 3
+  - TerritoryIndex: 17
+    Biome: 1
+  - TerritoryIndex: 18
+    Biome: 3
+  - TerritoryIndex: 19
+    Biome: 1
+  - TerritoryIndex: 20
+    Biome: 0
+  - TerritoryIndex: 21
+    Biome: 2
+  - TerritoryIndex: 22
+    Biome: 0
+  - TerritoryIndex: 23
+    Biome: 2
+  - TerritoryIndex: 24
+    Biome: 1

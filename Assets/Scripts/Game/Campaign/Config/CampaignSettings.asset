@@ -22,7 +22,7 @@ MonoBehaviour:
   temporaryAlphaRewardOwnerOnly: 1
   requireLargeBattleMode: 1
   battleSimMode: 1
-  strategyOptionCount: 3
+  strategyOptionCount: 5
   mockCommanders:
   - commanderId: support-commander-b
     displayName: Player B
@@ -35,7 +35,19 @@ MonoBehaviour:
     cavalry: 16
     archers: 8
   rpsProjectedWinRate: 0.5
-  genericPWinMin: 0.45
-  genericPWinMax: 0.75
+  genericBattleWinChance: 0.9
   genericWinnerSurviveRate: 0.85
   genericLoserSurviveRate: 0.45
+  narrativeProjections:
+  - projectedWinRate: 0.921
+    authoredRSquared: 0.93
+  - projectedWinRate: 0.874
+    authoredRSquared: 0.9
+  - projectedWinRate: 0.754
+    authoredRSquared: 0.828
+  - projectedWinRate: 0.95
+    authoredRSquared: 0.924
+  - projectedWinRate: 0.702
+    authoredRSquared: 0.786
+  predictionAccuracyChance: 0.8
+  predictionTolerance: 0.1

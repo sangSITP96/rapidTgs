@@ -22,6 +22,16 @@ namespace Game.Campaign
     }
 
     [Serializable]
+    public sealed class StrategyNarrativeProjectionEntry
+    {
+        [UnityEngine.Range(0.05f, 0.95f)]
+        public float projectedWinRate = 0.9f;
+
+        [UnityEngine.Range(0f, 1f)]
+        public float authoredRSquared = 0.92f;
+    }
+
+    [Serializable]
     public sealed class StrategyForceSlot
     {
         public string commanderId;
@@ -41,6 +51,7 @@ namespace Game.Campaign
         public int projectedLosses;
         public int projectedSilver;
         public float winProbability;
+        public float authoredRSquared;
         public readonly List<int> silverOverTime = new List<int>();
     }
 

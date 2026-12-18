@@ -7,6 +7,8 @@ namespace Game.Campaign
     [Serializable]
     public sealed class CampaignBattleRecord
     {
+        public const int UnresolvedKronnectCellId = -1;
+
         [SerializeField] private int battleIndex;
         [SerializeField] private int gameDayIndex;
         [SerializeField] private double totalGameSeconds;
@@ -24,6 +26,13 @@ namespace Game.Campaign
         [SerializeField] private int seedUsed;
         [SerializeField] private bool resolved;
 
+        [SerializeField] private bool hasPredictedSurvivors;
+        [SerializeField] private int predictedCommanderSurvivingTotal = -1;
+        [SerializeField] private int predictedFistSurvivingTotal = -1;
+
+        [SerializeField] private int kronnectCellId = UnresolvedKronnectCellId;
+        [SerializeField] private bool holdoverCandidate;
+
         public int BattleIndex => battleIndex;
         public int GameDayIndex => gameDayIndex;
         public double TotalGameSeconds => totalGameSeconds;
@@ -40,6 +49,14 @@ namespace Game.Campaign
 
         public int SeedUsed => seedUsed;
         public bool Resolved => resolved;
+
+        public bool HasPredictedSurvivors => hasPredictedSurvivors;
+        public int PredictedCommanderSurvivingTotal => predictedCommanderSurvivingTotal;
+        public int PredictedFistSurvivingTotal => predictedFistSurvivingTotal;
+
+        public int KronnectCellId => kronnectCellId;
+        public bool HasResolvedKronnectCell => kronnectCellId >= 0;
+        public bool HoldoverCandidate => holdoverCandidate;
 
         public static CampaignBattleRecord CreateResolved(
             int battleIndex,
@@ -78,7 +95,9 @@ namespace Game.Campaign
                 fistWinningPercentage = fistWinningPercentage,
                 sideResult = sideResult,
                 seedUsed = battleResult.SeedUsed,
-                resolved = true
+                resolved = true,
+                kronnectCellId = UnresolvedKronnectCellId,
+                holdoverCandidate = sideResult == CampaignBattleSideResult.FistWin
             };
         }
 
@@ -93,8 +112,15 @@ namespace Game.Campaign
             float commanderWinningPercentage,
             float fistWinningPercentage,
             CampaignBattleSideResult sideResult,
-            int seedUsed)
+            int seedUsed,
+            int predictedCommanderSurvivingTotal = -1,
+            int predictedFistSurvivingTotal = -1,
+            int kronnectCellId = UnresolvedKronnectCellId)
         {
+            bool hasPredicted =
+                predictedCommanderSurvivingTotal >= 0 &&
+                predictedFistSurvivingTotal >= 0;
+
             return new CampaignBattleRecord
             {
                 battleIndex = battleIndex,
@@ -109,9 +135,13 @@ namespace Game.Campaign
                 fistWinningPercentage = fistWinningPercentage,
                 sideResult = sideResult,
                 seedUsed = seedUsed,
-                resolved = true
+                resolved = true,
+                hasPredictedSurvivors = hasPredicted,
+                predictedCommanderSurvivingTotal = predictedCommanderSurvivingTotal,
+                predictedFistSurvivingTotal = predictedFistSurvivingTotal,
+                kronnectCellId = kronnectCellId,
+                holdoverCandidate = sideResult == CampaignBattleSideResult.FistWin
             };
         }
     }
 }
-

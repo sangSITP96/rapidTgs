@@ -55,37 +55,22 @@ namespace Game.Campaign
 
             MarkPreferred(options);
 
-            int minTotal = 0;
-            int maxTotal = 0;
-            if (mode == CampaignBattleSimMode.Generic)
-                GetTroopTotalRange(options, out minTotal, out maxTotal);
-
             for (int i = 0; i < options.Count; i++)
             {
                 if (options[i] == null)
                     continue;
-
-                float? genericPWin = null;
-                if (mode == CampaignBattleSimMode.Generic)
-                {
-                    genericPWin = ComputeGenericPWin(
-                        options[i].GetTotalTroops(),
-                        minTotal,
-                        maxTotal,
-                        settings);
-                }
 
                 options[i].projection = BuildProjection(
                     options[i],
                     mode,
                     settings,
                     battleSettings,
-                    genericPWin);
+                    optionIndex: i);
                 options[i].rationale = BuildRationale(options[i], mode);
             }
 
             if (mode == CampaignBattleSimMode.Generic)
-                LogGenericProjectionAudit(options, minTotal, maxTotal, settings);
+                LogGenericProjectionAudit(options, settings);
 
             return options;
         }
@@ -95,7 +80,7 @@ namespace Game.Campaign
             CampaignBattleSimMode mode,
             CampaignSettings settings,
             BattleSettings battleSettings,
-            float? genericPWinOverride = null)
+            int optionIndex = 0)
         {
             var projection = new StrategyProjection();
 
@@ -106,9 +91,14 @@ namespace Game.Campaign
             projection.projectedBattles = n;
 
             float pWin;
+            float authoredR2 = 0.9f;
             if (mode == CampaignBattleSimMode.Generic)
             {
-                pWin = genericPWinOverride ?? 0.6f;
+                StrategyNarrativeProjectionEntry narrative = settings != null
+                    ? settings.GetNarrativeProjection(optionIndex)
+                    : new StrategyNarrativeProjectionEntry();
+                pWin = Mathf.Clamp(narrative.projectedWinRate, 0.05f, 0.95f);
+                authoredR2 = Mathf.Clamp01(narrative.authoredRSquared);
             }
             else
             {
@@ -116,6 +106,7 @@ namespace Game.Campaign
             }
 
             projection.winProbability = pWin;
+            projection.authoredRSquared = authoredR2;
 
             int wins = Mathf.Clamp(Mathf.RoundToInt(n * pWin), 0, n);
             int losses = n - wins;
@@ -128,79 +119,16 @@ namespace Game.Campaign
             return projection;
         }
 
-        public static float ComputeGenericPWin(
-            int troopTotal,
-            int minTotal,
-            int maxTotal,
-            CampaignSettings settings)
-        {
-            float pMin = settings != null ? settings.GenericPWinMin : 0.45f;
-            float pMax = settings != null ? settings.GenericPWinMax : 0.75f;
-            if (pMax < pMin)
-                pMax = pMin;
-
-            if (maxTotal <= minTotal)
-                return 0.6f;
-
-            float t = (troopTotal - minTotal) / (float)(maxTotal - minTotal);
-            return Mathf.Lerp(pMin, pMax, Mathf.Clamp01(t));
-        }
-
-        private static void GetTroopTotalRange(
-            List<StrategyOption> options,
-            out int minTotal,
-            out int maxTotal)
-        {
-            minTotal = 0;
-            maxTotal = 0;
-            bool any = false;
-            if (options == null)
-                return;
-
-            for (int i = 0; i < options.Count; i++)
-            {
-                if (options[i] == null)
-                    continue;
-                int total = options[i].GetTotalTroops();
-                if (!any)
-                {
-                    minTotal = total;
-                    maxTotal = total;
-                    any = true;
-                }
-                else
-                {
-                    if (total < minTotal)
-                        minTotal = total;
-                    if (total > maxTotal)
-                        maxTotal = total;
-                }
-            }
-        }
-
         private static void LogGenericProjectionAudit(
             List<StrategyOption> options,
-            int minTotal,
-            int maxTotal,
             CampaignSettings settings)
         {
             if (options == null)
                 return;
 
-            int n = settings != null
-                ? Mathf.Clamp(
-                    Mathf.Max(1, Mathf.CeilToInt(Mathf.Max(0.1f, settings.CampaignDurationGameHours) / 24f))
-                    * Mathf.Max(1, settings.BattlesPerDay),
-                    1,
-                    48)
-                : 4;
-
             Debug.Log(
-                $"[Campaign] Generic projection audit: battles={n} durationHours=" +
-                $"{(settings != null ? settings.CampaignDurationGameHours : 24f):0.#} " +
-                $"troopRange=[{minTotal},{maxTotal}] pWinRange=" +
-                $"[{(settings != null ? settings.GenericPWinMin : 0.45f):0.##}," +
-                $"{(settings != null ? settings.GenericPWinMax : 0.75f):0.##}]");
+                $"[Campaign] Generic narrative projection audit: battleWinChance=" +
+                $"{(settings != null ? settings.GenericBattleWinChance : 0.9f):0.##}");
 
             for (int i = 0; i < options.Count; i++)
             {
@@ -209,8 +137,9 @@ namespace Game.Campaign
                     continue;
                 Debug.Log(
                     $"[Campaign] Generic option '{opt.title}' id={opt.optionId} " +
-                    $"troops={opt.GetTotalTroops()} pWin={opt.projection.winProbability:0.###} " +
+                    $"pWin={opt.projection.winProbability:0.###} " +
                     $"W/L={opt.projection.projectedWins}/{opt.projection.projectedLosses} " +
+                    $"R²={opt.projection.authoredRSquared:0.##} " +
                     $"silver={opt.projection.projectedSilver}");
             }
         }
@@ -711,14 +640,13 @@ namespace Game.Campaign
                 if (p != null)
                 {
                     return
-                        $"Generic simulation: troop total {option.GetTotalTroops()} → " +
-                        $"pWin {p.winProbability:0.##} ({p.projectedWins}W/{p.projectedLosses}L projected). " +
+                        $"Generic narrative projection: {p.projectedWins}W/{p.projectedLosses}L, " +
+                        $"R² {p.authoredRSquared:0.##}. Battles use fixed win chance. " +
                         "Campaign Outcome still uses Territory control time.";
                 }
 
                 return
-                    "Generic simulation: battle Win/Loss from relative troop totals. " +
-                    "Campaign Outcome still uses Territory control time.";
+                    "Generic narrative simulation. Campaign Outcome still uses Territory control time.";
             }
 
             return option.isPreferred

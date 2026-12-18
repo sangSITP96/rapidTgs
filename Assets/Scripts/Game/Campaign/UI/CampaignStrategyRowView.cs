@@ -163,11 +163,10 @@ namespace Game.Campaign.UI
                 ? sharedChartMaxY
                 : NiceAxisMax(Mathf.Max(MaxSilver(p.silverOverTime), p.projectedSilver));
 
-            float r2 = ComputeRSquared(p.silverOverTime, p.projectedSilver);
             if (_r2Text != null)
             {
                 _r2Text.gameObject.SetActive(true);
-                _r2Text.text = "R² " + r2.ToString("0.00", CultureInfo.InvariantCulture);
+                _r2Text.text = "R² " + p.authoredRSquared.ToString("0.00", CultureInfo.InvariantCulture);
             }
 
             if (_lineChart != null)
@@ -256,36 +255,6 @@ namespace Game.Campaign.UI
             }
 
             return rawMax;
-        }
-
-        private static float ComputeRSquared(IReadOnlyList<int> progression, int targetEnd)
-        {
-            if (progression == null || progression.Count < 2)
-                return 1f;
-
-            int n = progression.Count;
-            double mean = 0d;
-            for (int i = 0; i < n; i++)
-                mean += progression[i];
-            mean /= n;
-
-            double ssTot = 0d;
-            double ssRes = 0d;
-            float denom = n - 1;
-            for (int i = 0; i < n; i++)
-            {
-                double y = progression[i];
-                double fitted = targetEnd * (i / (double)denom);
-                double dMean = y - mean;
-                double dFit = y - fitted;
-                ssTot += dMean * dMean;
-                ssRes += dFit * dFit;
-            }
-
-            if (ssTot < 1e-9d)
-                return 1f;
-
-            return Mathf.Clamp01((float)(1d - ssRes / ssTot));
         }
 
         private static List<string> CollectPlayerLabels(StrategyOption option)

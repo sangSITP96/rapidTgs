@@ -109,9 +109,9 @@ namespace Game.Campaign.UI
                 return;
 
             _pendingStrategy = option;
-            float genericPWin = option.projection != null
-                ? Mathf.Clamp01(option.projection.winProbability)
-                : 0.6f;
+            float genericPWin = _service != null && _service.Settings != null
+                ? Mathf.Clamp01(_service.Settings.GenericBattleWinChance)
+                : 0.9f;
             campaign.SetSelectedStrategy(option.optionId, option.isPreferred, genericPWin);
 
             _pendingSelectedUnits.Clear();

@@ -36,7 +36,7 @@ namespace Game.Campaign
         [SerializeField] private string selectedStrategyId;
         [SerializeField] private bool selectedStrategyIsPreferred;
         [SerializeField] private bool hasSelectedStrategy;
-        [SerializeField] private float selectedStrategyGenericPWin = 0.6f;
+        [SerializeField] private float selectedStrategyGenericPWin = 0.9f;
         [SerializeField] private CampaignBattleSimMode battleSimMode = CampaignBattleSimMode.Rps;
 
         [SerializeField] private bool recordedOwnerTerritoryWin;
@@ -197,7 +197,7 @@ namespace Game.Campaign
 
         public void MarkRecordedOwnerTerritoryWin() => recordedOwnerTerritoryWin = true;
 
-        public void SetSelectedStrategy(string optionId, bool isPreferred, float genericPWin = 0.6f)
+        public void SetSelectedStrategy(string optionId, bool isPreferred, float genericPWin = 0.9f)
         {
             selectedStrategyId = optionId;
             selectedStrategyIsPreferred = isPreferred;
@@ -210,7 +210,7 @@ namespace Game.Campaign
             selectedStrategyId = null;
             selectedStrategyIsPreferred = false;
             hasSelectedStrategy = false;
-            selectedStrategyGenericPWin = 0.6f;
+            selectedStrategyGenericPWin = 0.9f;
         }
 
         public bool TryFindContribution(string contributionId, out TroopContribution contribution, out string commanderId)
